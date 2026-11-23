@@ -1,26 +1,42 @@
-# dbt + ClickHouse – Starter projekt
+# dbt + ClickHouse starter
 
-## 1. Vytvoření vlastního repozitáře ze šablony
+A small dbt project for ClickHouse. It models NYC taxi zones as a staging view and defines tests for missing or duplicate location IDs.
+
+| Start with | What you’ll see |
+| :--- | :--- |
+| [Sources](models/staging/sources.yml) | The raw NYC taxi tables and zone lookup. |
+| [Staging model](models/staging/stg_taxi_zones.sql) | A view that gives the raw fields consistent column names. |
+| [Tests](models/staging/schema.yml) | Uniqueness and non-null checks for the zone ID. |
+
+The setup below expects access to the ClickHouse instance configured in [setup.py](setup.py) and a provisioned raw taxi-zone table. After setup, run the model and its tests with a single command.
+
+```sh
+dbt build --select stg_taxi_zones
+```
+
+## Nastavení projektu
+
+### 1. Vytvoření vlastního repozitáře ze šablony
 
 1. Klikněte na GitHubu nahoře na tlačítko **Use this template → Create a new repository**.
 2. Zvolte název repozitáře a klikněte na **Create repository**.
 
 ---
 
-## 2. Otevření projektu
+### 2. Otevření projektu
 
-### Možnost A: Lokálně ve Visual Studio Code
+#### Možnost A: Lokálně ve Visual Studio Code
 1. Otevřete **Visual Studio Code** na svém počítači.
 2. Stiskněte `Ctrl + Shift + P`, napište **`Git: Clone`** a vyberte **`Clone from GitHub`**.
 3. Vyberte svůj nově vytvořený repozitář, uložte ho na disk a klikněte na **Open**.
 
-### Možnost B: GitHub Codespaces
+#### Možnost B: GitHub Codespaces
 1. Na stránce svého repozitáře na GitHubu klikněte na zelené tlačítko **`<> Code`**.
 2. Přepněte na záložku **Codespaces** a klikněte na **Create codespace on main**.
 
 ---
 
-## 3. Nastavení připojení a volba projektu
+### 3. Nastavení připojení a volba projektu
 
 Otevřete terminál ve VS Code (`Ctrl + ~`) a spusťte:
 
@@ -35,7 +51,7 @@ Skript:
 
 ---
 
-## 4. Základní příkazy
+### 4. Základní příkazy
 
 ```bash
 dbt debug                        # Ověření připojení k ClickHouse
