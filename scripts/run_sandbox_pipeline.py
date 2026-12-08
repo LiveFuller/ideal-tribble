@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import http.client
+import json
 import os
 import re
 import shutil
@@ -217,6 +218,41 @@ def run_dbt(dbt_bin: str, profile_dir: Path) -> None:
         raise RuntimeError("dbt test did not report PASS=2 WARN=0 ERROR=0")
 
 
+def verify_project_name_override(dbt_bin: str, profile_dir: Path) -> None:
+    env = os.environ.copy()
+    env["DBT_PROFILES_DIR"] = str(profile_dir)
+    target_path = ROOT / "target" / "project-name-override-check"
+    shutil.rmtree(target_path, ignore_errors=True)
+    run_process(
+        [
+            dbt_bin,
+            "compile",
+            "--target-path",
+            str(target_path),
+            "--vars",
+            '{"project_name":"zz"}',
+        ],
+        cwd=ROOT,
+        env=env,
+    )
+
+    manifest = json.loads((target_path / "manifest.json").read_text(encoding="utf-8"))
+    node = next(
+        node
+        for node in manifest["nodes"].values()
+        if node.get("resource_type") == "model" and node.get("name") == "stg_taxi_zones"
+    )
+    compiled = Path(node["compiled_path"]).read_text(encoding="utf-8")
+    expected_schema = f"{USER}_zz_staging"
+    expected_raw = f"`{USER}_zz_raw`.`taxi_zones`"
+    if node["schema"] != expected_schema or expected_raw not in compiled:
+        raise RuntimeError(
+            "project_name override is inconsistent: "
+            f"schema={node['schema']}, expected_raw_present={expected_raw in compiled}"
+        )
+    print("PASS  project_name override keeps raw and generated schemas aligned")
+
+
 def verify_counts(ch: ClickHouse) -> None:
     apostrophe_zone_hex = b"Eltingville/Annadale/Prince's Bay".hex().upper()
     checks = [
@@ -368,6 +404,7 @@ def main() -> int:
 
     print("Running dbt run and dbt test...")
     run_dbt(args.dbt, profile_dir)
+    verify_project_name_override(args.dbt, profile_dir)
 
     verify_counts(ch)
     run_quality_suite(args.port)
