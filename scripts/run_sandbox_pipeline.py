@@ -253,14 +253,28 @@ def run_quality_suite(port: int) -> None:
         raise RuntimeError("data-quality suite did not report failures=0")
 
 
-def run_missing_zone_negative_control(ch: ClickHouse, port: int) -> None:
-    print("Negative control: missing zone attributes must be detected...")
-    marker_date = "2099-01-01"
+def run_quality_negative_control(
+    ch: ClickHouse,
+    port: int,
+    *,
+    label: str,
+    marker_date: str,
+    pickup_location_id: int,
+    borough: str,
+    zone_name: str,
+    revenue: str,
+    distance: str,
+    tip: str,
+    expected_check: str,
+) -> None:
+    print(f"Negative control: {label} must be detected...")
+    borough_sql = "'" + borough.replace("\\", "\\\\").replace("'", "\\'") + "'"
+    zone_sql = "'" + zone_name.replace("\\", "\\\\").replace("'", "\\'") + "'"
     ch.query(
         f"""
         INSERT INTO {MARTS}.fct_daily_zone_metrics
         (datum_jizdy, pickup_location_id, borough, zone_name, celkem_jizd, celkove_trzby_usd, prumerna_vzdalenost_mil, prumerne_dysko_usd)
-        VALUES (toDate('{marker_date}'), 999, '', '', 1, 1.0, 1.0, 1.0)
+        VALUES (toDate('{marker_date}'), {pickup_location_id}, {borough_sql}, {zone_sql}, 1, {revenue}, {distance}, {tip})
         """
     )
 
@@ -275,12 +289,12 @@ def run_missing_zone_negative_control(ch: ClickHouse, port: int) -> None:
         check=False,
     )
     output = result.stdout + result.stderr
-    failure_line = next((line for line in output.splitlines() if "missing joined zone attributes" in line), "")
+    failure_line = next((line for line in output.splitlines() if expected_check in line), "")
     summary_line = next((line for line in output.splitlines() if line.startswith("Summary:")), "")
     print(f"Expected failure line: {failure_line}")
     print(f"Expected failure summary: {summary_line}")
     if result.returncode == 0 or "FAIL" not in failure_line or "failures=1" not in summary_line:
-        raise RuntimeError("negative control did not produce exactly the expected missing-zone failure")
+        raise RuntimeError(f"negative control did not produce exactly the expected failure: {expected_check}")
 
     ch.query(f"ALTER TABLE {MARTS}.fct_daily_zone_metrics DELETE WHERE datum_jizdy = toDate('{marker_date}')")
     for _ in range(50):
@@ -294,7 +308,39 @@ def run_missing_zone_negative_control(ch: ClickHouse, port: int) -> None:
     total = ch.scalar(f"SELECT count() FROM {MARTS}.fct_daily_zone_metrics")
     if total != "5":
         raise RuntimeError(f"negative-control cleanup left unexpected fact row count: {total}")
-    print("Negative control passed and cleanup restored 5 fact rows.")
+    print(f"Negative control '{label}' passed and cleanup restored 5 fact rows.")
+
+
+def run_missing_zone_negative_control(ch: ClickHouse, port: int) -> None:
+    run_quality_negative_control(
+        ch,
+        port,
+        label="missing zone attributes",
+        marker_date="2099-01-01",
+        pickup_location_id=999,
+        borough="",
+        zone_name="",
+        revenue="1.0",
+        distance="1.0",
+        tip="1.0",
+        expected_check="missing joined zone attributes",
+    )
+
+
+def run_invalid_metric_negative_control(ch: ClickHouse, port: int) -> None:
+    run_quality_negative_control(
+        ch,
+        port,
+        label="non-finite metric",
+        marker_date="2099-01-02",
+        pickup_location_id=998,
+        borough="EWR",
+        zone_name="Newark Airport",
+        revenue="nan",
+        distance="1.0",
+        tip="1.0",
+        expected_check="metrics stay in valid ranges",
+    )
 
 
 def main() -> int:
@@ -322,6 +368,7 @@ def main() -> int:
     verify_counts(ch)
     run_quality_suite(args.port)
     run_missing_zone_negative_control(ch, args.port)
+    run_invalid_metric_negative_control(ch, args.port)
     run_quality_suite(args.port)
     print("Sandbox pipeline completed successfully.")
     return 0
