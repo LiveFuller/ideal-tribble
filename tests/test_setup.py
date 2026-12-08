@@ -54,13 +54,14 @@ class ProjectRenameTest(unittest.TestCase):
             setup.PROJECT_ROOT = root
             try:
                 setup.set_project_name("gt")
+                setup.set_project_name("capstone")
                 data = yaml.safe_load((root / "dbt_project.yml").read_text(encoding="utf-8"))
             finally:
                 setup.PROJECT_ROOT = original_root
 
-        self.assertEqual(data["name"], "gt")
-        self.assertEqual(data["vars"]["project_name"], "gt")
-        self.assertEqual(list(data["models"]), ["gt"])
+        self.assertEqual(data["name"], "capstone")
+        self.assertEqual(data["vars"]["project_name"], "capstone")
+        self.assertEqual(list(data["models"]), ["capstone"])
 
 
 class VenvToolPathsTest(unittest.TestCase):
