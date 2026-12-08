@@ -63,6 +63,15 @@ def is_float_type(type_name: str) -> bool:
     return inner in {"Float32", "Float64"} or inner.startswith("Decimal")
 
 
+def clickhouse_identifier(value: str) -> str:
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", value):
+        raise argparse.ArgumentTypeError(
+            "database prefix must be an unquoted ClickHouse identifier part "
+            "containing only letters, digits, and underscores, starting with a letter or underscore"
+        )
+    return value
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scheme", default="http", choices=["http", "https"])
@@ -70,7 +79,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--port", type=int, default=18123)
     parser.add_argument("--user", default="zaigla_oliver")
     parser.add_argument("--password", default=os.environ.get("CLICKHOUSE_PASSWORD", "sandbox-pass"))
-    parser.add_argument("--prefix", default="zaigla_oliver_yt", help="database prefix before _raw/_staging/_marts")
+    parser.add_argument("--prefix", default="zaigla_oliver_yt", type=clickhouse_identifier, help="database prefix before _raw/_staging/_marts")
     parser.add_argument("--timeout", type=int, default=20)
     return parser
 
