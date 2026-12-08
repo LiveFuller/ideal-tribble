@@ -19,8 +19,8 @@ Defaults target the local sandbox (`localhost:18123`, user `zaigla_oliver`, pass
 
 ### Nulls and empty values
 
-- Raw zones and `dim_zones` reject zero IDs and empty `Borough`/`Zone`/`service_zone` values.
-- Fact rows must have joined `borough` and `zone_name` values. ClickHouse `LEFT JOIN` represents missing non-nullable string matches as empty strings by default, so the check rejects both nulls and empty strings.
+- Raw zones and `dim_zones` reject null or zero IDs and null or empty `Borough`/`Zone`/`service_zone` values.
+- Fact rows must have non-null `(datum_jizdy, pickup_location_id)` keys and joined `borough`/`zone_name` values. ClickHouse `LEFT JOIN` represents missing non-nullable string matches as empty strings by default, so the join check rejects both nulls and empty strings.
 
 ### Types
 

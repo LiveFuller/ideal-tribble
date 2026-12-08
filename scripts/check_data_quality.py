@@ -98,10 +98,10 @@ def main() -> int:
                 f"""
                 SELECT count()
                 FROM {raw}.taxi_zones
-                WHERE LocationID = 0
-                   OR empty(Borough)
-                   OR empty(Zone)
-                   OR empty(service_zone)
+                WHERE coalesce(LocationID = 0, 1) = 1
+                   OR coalesce(empty(Borough), 1) = 1
+                   OR coalesce(empty(Zone), 1) = 1
+                   OR coalesce(empty(service_zone), 1) = 1
                 """,
                 "0",
             ),
@@ -160,10 +160,10 @@ def main() -> int:
                 f"""
                 SELECT count()
                 FROM {marts}.dim_zones
-                WHERE location_id = 0
-                   OR empty(borough)
-                   OR empty(zone_name)
-                   OR empty(service_zone)
+                WHERE coalesce(location_id = 0, 1) = 1
+                   OR coalesce(empty(borough), 1) = 1
+                   OR coalesce(empty(zone_name), 1) = 1
+                   OR coalesce(empty(service_zone), 1) = 1
                 """,
                 "0",
             ),
@@ -173,6 +173,16 @@ def main() -> int:
                 SELECT count()
                 FROM numbers(1, 265)
                 WHERE number NOT IN (SELECT location_id FROM {marts}.dim_zones)
+                """,
+                "0",
+            ),
+            ScalarCheck(
+                "fact table has no null day or pickup-zone keys",
+                f"""
+                SELECT count()
+                FROM {marts}.fct_daily_zone_metrics
+                WHERE isNull(datum_jizdy)
+                   OR isNull(pickup_location_id)
                 """,
                 "0",
             ),
