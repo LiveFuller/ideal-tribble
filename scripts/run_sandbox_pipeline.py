@@ -335,6 +335,53 @@ def verify_counts(ch: ClickHouse) -> None:
         raise RuntimeError("row-count verification failed: " + ", ".join(failures))
 
 
+def verify_custom_insert_database(ch: ClickHouse) -> None:
+    database = "student_gt_raw"
+    output = ROOT / "target" / "custom-database-taxi-zones-insert.sql"
+    print("Custom database INSERT verification")
+    run_process(
+        [
+            sys.executable,
+            str(ROOT / "scripts" / "build_taxi_zones_insert.py"),
+            "--database",
+            database,
+            "--output",
+            str(output),
+        ],
+        cwd=ROOT,
+    )
+
+    try:
+        ch.query(f"DROP DATABASE IF EXISTS {database}")
+        ch.query(f"CREATE DATABASE {database}")
+        ch.query(
+            f"""
+            CREATE TABLE {database}.taxi_zones (
+                LocationID UInt32,
+                Borough String,
+                Zone String,
+                service_zone String
+            ) ENGINE = MergeTree ORDER BY LocationID
+            """
+        )
+        ch.query(output.read_text(encoding="utf-8"))
+        checks = [
+            ("custom database rows", f"SELECT count() FROM {database}.taxi_zones", "265"),
+            ("custom database distinct LocationID", f"SELECT uniqExact(LocationID) FROM {database}.taxi_zones", "265"),
+        ]
+        failures = []
+        for label, sql, expected in checks:
+            actual = ch.scalar(sql)
+            ok = actual == expected
+            print(f"{'PASS' if ok else 'FAIL':5} {label}: expected {expected}, got {actual}")
+            if not ok:
+                failures.append(label)
+        if failures:
+            raise RuntimeError("custom database INSERT verification failed: " + ", ".join(failures))
+    finally:
+        ch.query(f"DROP DATABASE IF EXISTS {database}")
+
+
 def run_quality_suite(port: int) -> None:
     result = run_process(
         [
@@ -482,6 +529,7 @@ def main() -> int:
     verify_project_name_override(args.dbt, profile_dir)
 
     verify_counts(ch)
+    verify_custom_insert_database(ch)
     run_quality_suite(args.port)
     run_missing_zone_negative_control(ch, args.port)
     run_invalid_metric_negative_control(ch, args.port)
