@@ -1,9 +1,11 @@
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
 
 import yaml
 
+import setup
 from setup import (
     clickhouse_sql_identifier,
     parse_profile_credentials,
@@ -41,6 +43,24 @@ class ProfileCredentialsTest(unittest.TestCase):
         self.assertEqual(loaded["user"], user)
         self.assertEqual(loaded["schema"], schema)
         self.assertEqual(parse_profile_credentials(content), (user, "password"))
+
+
+class ProjectRenameTest(unittest.TestCase):
+    def test_set_project_name_rewrites_project_var_and_model_key(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            shutil.copy(Path(__file__).resolve().parents[1] / "dbt_project.yml", root / "dbt_project.yml")
+            original_root = setup.PROJECT_ROOT
+            setup.PROJECT_ROOT = root
+            try:
+                setup.set_project_name("gt")
+                data = yaml.safe_load((root / "dbt_project.yml").read_text(encoding="utf-8"))
+            finally:
+                setup.PROJECT_ROOT = original_root
+
+        self.assertEqual(data["name"], "gt")
+        self.assertEqual(data["vars"]["project_name"], "gt")
+        self.assertEqual(list(data["models"]), ["gt"])
 
 
 class VenvToolPathsTest(unittest.TestCase):
