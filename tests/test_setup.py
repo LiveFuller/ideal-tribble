@@ -33,6 +33,15 @@ class ProfileCredentialsTest(unittest.TestCase):
                 )
                 self.assertEqual(parse_profile_credentials(content), ("student", password))
 
+    def test_special_user_and_schema_roundtrip(self) -> None:
+        user = 'user"name with spaces'
+        schema = "schema:with#special chars"
+        content = render_profile(user, "password", schema)
+        loaded = yaml.safe_load(content)["dbs_project"]["outputs"]["dev"]
+        self.assertEqual(loaded["user"], user)
+        self.assertEqual(loaded["schema"], schema)
+        self.assertEqual(parse_profile_credentials(content), (user, "password"))
+
 
 class VenvToolPathsTest(unittest.TestCase):
     def test_windows_paths(self) -> None:
