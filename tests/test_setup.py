@@ -44,6 +44,17 @@ class ProfileCredentialsTest(unittest.TestCase):
 """
         self.assertEqual(parse_profile_credentials(content), ("student", "plain123"))
 
+    def test_legacy_plain_password_with_spaces_roundtrip(self) -> None:
+        content = """dbs_project:
+  outputs:
+    dev:
+      user: student
+      password: my legacy pass  # trailing comment
+"""
+        loaded_password = yaml.safe_load(content)["dbs_project"]["outputs"]["dev"]["password"]
+        self.assertEqual(loaded_password, "my legacy pass")
+        self.assertEqual(parse_profile_credentials(content), ("student", "my legacy pass"))
+
     def test_special_user_and_schema_roundtrip(self) -> None:
         user = 'user"name with spaces'
         schema = "schema:with#special chars"

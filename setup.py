@@ -90,7 +90,7 @@ def clickhouse_sql_identifier(identifier: str) -> str:
 
 def parse_profile_credentials(content: str) -> tuple[str, str]:
     user_m = re.search(r'^\s*user:\s*("(?:\\.|[^"\\])*"|[^\s#]+)', content, re.MULTILINE)
-    pass_m = re.search(r'^\s*password:\s*("(?:\\.|[^"\\])*"|[^\s#]+)\s*(?:#.*)?$', content, re.MULTILINE)
+    pass_m = re.search(r'^\s*password:\s*("(?:\\.|[^"\\])*"|.*?)\s*(?:\s+#.*)?$', content, re.MULTILINE)
     if user_m and pass_m:
         encoded_user = user_m.group(1).strip()
         if encoded_user.startswith('"'):
