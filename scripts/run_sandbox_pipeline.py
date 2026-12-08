@@ -218,9 +218,11 @@ def run_dbt(dbt_bin: str, profile_dir: Path) -> None:
 
 
 def verify_counts(ch: ClickHouse) -> None:
+    apostrophe_zone_hex = b"Eltingville/Annadale/Prince's Bay".hex().upper()
     checks = [
         ("raw.taxi_zones rows", f"SELECT count() FROM {RAW}.taxi_zones", "265"),
         ("raw.taxi_zones distinct LocationID", f"SELECT uniqExact(LocationID) FROM {RAW}.taxi_zones", "265"),
+        ("raw.taxi_zones apostrophe escaping", f"SELECT hex(Zone) FROM {RAW}.taxi_zones WHERE LocationID = 84", apostrophe_zone_hex),
         ("staging.stg_taxi_zones rows", f"SELECT count() FROM {STAGING}.stg_taxi_zones", "265"),
         ("marts.dim_zones rows", f"SELECT count() FROM {MARTS}.dim_zones", "265"),
         ("raw.nyc_yellow_taxi fixture rows", f"SELECT count() FROM {RAW}.nyc_yellow_taxi", "15"),
@@ -228,7 +230,7 @@ def verify_counts(ch: ClickHouse) -> None:
         ("marts.fct_daily_zone_metrics rows", f"SELECT count() FROM {MARTS}.fct_daily_zone_metrics", "5"),
     ]
     failures = []
-    print("Row-count verification")
+    print("Row-count and SQL escaping verification")
     for label, sql, expected in checks:
         actual = ch.scalar(sql)
         ok = actual == expected
