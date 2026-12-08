@@ -9,6 +9,7 @@ runs dbt, checks row counts at every layer, and executes the data-quality suite.
 from __future__ import annotations
 
 import argparse
+import http.client
 import os
 import re
 import shutil
@@ -31,7 +32,7 @@ ANSI = re.compile(r"\x1b\[[0-9;]*m")
 
 
 def run_process(command: list[str], *, cwd: Path | None = None, env: dict[str, str] | None = None, check: bool = True) -> subprocess.CompletedProcess[str]:
-    result = subprocess.run(command, cwd=cwd, env=env, text=True, capture_output=True)
+    result = subprocess.run(command, check=False, cwd=cwd, env=env, text=True, capture_output=True)
     if check and result.returncode != 0:
         raise RuntimeError(
             "command failed with exit code "
@@ -59,20 +60,22 @@ class ClickHouse:
         return self.query(sql).splitlines()[0].strip()
 
     def wait_ready(self, attempts: int = 60) -> None:
+        last_error: OSError | http.client.HTTPException | None = None
         for _ in range(attempts):
             try:
                 if self.scalar("SELECT 1") == "1":
                     return
-            except Exception:
-                pass
+            except (OSError, http.client.HTTPException) as exc:
+                last_error = exc
             time.sleep(1)
-        raise RuntimeError("ClickHouse sandbox did not become ready in time")
+        detail = f": {last_error}" if last_error else ""
+        raise RuntimeError("ClickHouse sandbox did not become ready in time" + detail)
 
 
 def recreate_container(host_port: int) -> None:
     if not shutil.which("docker"):
         raise RuntimeError("docker is required for the clean-state sandbox")
-    subprocess.run(["docker", "rm", "-f", CONTAINER], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.run(["docker", "rm", "-f", CONTAINER], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     run_process(
         [
             "docker",
