@@ -93,6 +93,8 @@ Lint Python skriptů:
 ruff check scripts setup.py
 ```
 
+Repozitář obsahuje GitHub Actions workflow `.github/workflows/verify.yml`, který při push/PR spouští lint, compile check, kontrolu deterministického INSERT souboru a clean sandbox pipeline.
+
 `run_sandbox_pipeline.py` pokaždé smaže a znovu vytvoří Docker kontejner `ideal-tribble-clickhouse-sandbox`. Sandbox používá malou ukázkovou sadu jízd, takže ověřuje logiku pipeline end to end, ne objem produkčních dat. Očekávané výsledky:
 
 ```text
