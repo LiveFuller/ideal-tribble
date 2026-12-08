@@ -31,6 +31,8 @@ SELECT
         WHEN 2 THEN 'Hotovost'
         WHEN 3 THEN 'Bez poplatku'
         WHEN 4 THEN 'Spor'
+        WHEN 5 THEN 'Neznámé'
+        WHEN 6 THEN 'Zrušeno'
         ELSE 'Jiné'
     END                                            AS platebni_metoda_nazev,
  
