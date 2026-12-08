@@ -182,7 +182,8 @@ def main() -> int:
                 f"""
                 SELECT count()
                 FROM {marts}.fct_daily_zone_metrics
-                WHERE isNull(borough) OR isNull(zone_name)
+                WHERE coalesce(borough, '') = ''
+                   OR coalesce(zone_name, '') = ''
                 """,
                 "0",
             ),
