@@ -219,6 +219,53 @@ def run_dbt(dbt_bin: str, profile_dir: Path) -> None:
         raise RuntimeError("dbt test did not report PASS=4 WARN=0 ERROR=0")
 
 
+def run_relationship_negative_control(ch: ClickHouse, dbt_bin: str, profile_dir: Path) -> None:
+    print("Negative control: invalid zone IDs must fail dbt relationship tests...")
+    marker = "2024-01-05 08:00:00"
+    ch.query(
+        f"""
+        INSERT INTO {RAW}.nyc_yellow_taxi VALUES
+        (1, '{marker}', '2024-01-05 08:20:00', 999, 998, 1, 2.0, 1, 9.0, 1.0, 11.0)
+        """
+    )
+
+    env = os.environ.copy()
+    env["DBT_PROFILES_DIR"] = str(profile_dir)
+    detected = False
+    try:
+        result = run_process([dbt_bin, "test"], cwd=ROOT, env=env, check=False)
+        output = ANSI.sub("", result.stdout + result.stderr)
+        for line in output.splitlines():
+            if "relationships_stg_nyc_yellow_taxi" in line or "Done." in line:
+                print(line)
+        detected = (
+            result.returncode != 0
+            and bool(re.search(r"PASS=2\s+WARN=0\s+ERROR=2", output))
+            and "FAIL 1 relationships_stg_nyc_yellow_taxi_dropoff_location_id" in output
+            and "FAIL 1 relationships_stg_nyc_yellow_taxi_pickup_location_id" in output
+        )
+    finally:
+        ch.query(f"ALTER TABLE {RAW}.nyc_yellow_taxi DELETE WHERE tpep_pickup_datetime = toDateTime('{marker}')")
+        for _ in range(50):
+            remaining = ch.scalar(
+                f"SELECT count() FROM {RAW}.nyc_yellow_taxi WHERE tpep_pickup_datetime = toDateTime('{marker}')"
+            )
+            if remaining == "0":
+                break
+            time.sleep(0.1)
+        else:
+            raise RuntimeError("relationship negative-control row was not removed")
+
+    if not detected:
+        raise RuntimeError("invalid zone IDs did not produce exactly the expected two relationship-test failures")
+
+    positive = run_process([dbt_bin, "test"], cwd=ROOT, env=env, check=False)
+    positive_output = ANSI.sub("", positive.stdout + positive.stderr)
+    if positive.returncode != 0 or not re.search(r"PASS=4\s+WARN=0\s+ERROR=0", positive_output):
+        raise RuntimeError("dbt relationship tests did not pass again after negative-control cleanup")
+    print("Negative control 'invalid zone IDs' passed and cleanup restored PASS=4.")
+
+
 def verify_project_name_override(dbt_bin: str, profile_dir: Path) -> None:
     env = os.environ.copy()
     env["DBT_PROFILES_DIR"] = str(profile_dir)
@@ -425,6 +472,7 @@ def main() -> int:
 
     print("Running dbt run and dbt test...")
     run_dbt(args.dbt, profile_dir)
+    run_relationship_negative_control(ch, args.dbt, profile_dir)
     verify_project_name_override(args.dbt, profile_dir)
 
     verify_counts(ch)
