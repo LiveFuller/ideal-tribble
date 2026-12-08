@@ -146,6 +146,24 @@ def main() -> int:
                 "265",
             ),
             ScalarCheck(
+                "staging yellow rows obey validity filters",
+                f"""
+                SELECT count()
+                FROM {staging}.stg_nyc_yellow_taxi
+                WHERE pickup_location_id <= 0
+                   OR dropoff_location_id <= 0
+                   OR coalesce(isFinite(celkem_usd), 0) = 0
+                   OR celkem_usd <= 0
+                   OR coalesce(isFinite(vzdalenost_mil), 0) = 0
+                   OR vzdalenost_mil <= 0
+                   OR coalesce(isFinite(sazba_usd), 0) = 0
+                   OR sazba_usd <= 0
+                   OR coalesce(isFinite(dysko_usd), 0) = 0
+                   OR dropoff_cas <= pickup_cas
+                """,
+                "0",
+            ),
+            ScalarCheck(
                 "marts dim_zones row count is exactly 265",
                 f"SELECT count() FROM {marts}.dim_zones",
                 "265",

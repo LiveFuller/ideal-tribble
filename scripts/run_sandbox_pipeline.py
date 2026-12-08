@@ -170,7 +170,9 @@ def load_fixtures(ch: ClickHouse) -> None:
         (1, '2024-01-03 17:00:00', '2024-01-03 17:20:00', 7, 0, 1, 2.0, 1, 9.0, 1.0, 11.0),
         (1, '2024-01-03 18:00:00', '2024-01-03 18:20:00', 8, 14, 1, 0.0, 1, 9.0, 1.0, 11.0),
         (1, '2024-01-03 19:00:00', '2024-01-03 19:20:00', 9, 15, 1, 2.0, 1, 9.0, 1.0, 0.0),
-        (1, '2024-01-03 20:00:00', '2024-01-03 20:20:00', 10, 16, 1, 2.0, 1, 0.0, 1.0, 11.0)
+        (1, '2024-01-03 20:00:00', '2024-01-03 20:20:00', 10, 16, 1, 2.0, 1, 0.0, 1.0, 11.0),
+        (1, '2024-01-04 08:00:00', '2024-01-04 08:20:00', 1, 4, 1, 2.0, 1, 9.0, nan, 11.0),
+        (1, '2024-01-04 09:00:00', '2024-01-04 09:20:00', 2, 5, 1, inf, 1, inf, 1.0, inf)
         """
     )
 
@@ -221,7 +223,7 @@ def verify_counts(ch: ClickHouse) -> None:
         ("raw.taxi_zones distinct LocationID", f"SELECT uniqExact(LocationID) FROM {RAW}.taxi_zones", "265"),
         ("staging.stg_taxi_zones rows", f"SELECT count() FROM {STAGING}.stg_taxi_zones", "265"),
         ("marts.dim_zones rows", f"SELECT count() FROM {MARTS}.dim_zones", "265"),
-        ("raw.nyc_yellow_taxi fixture rows", f"SELECT count() FROM {RAW}.nyc_yellow_taxi", "13"),
+        ("raw.nyc_yellow_taxi fixture rows", f"SELECT count() FROM {RAW}.nyc_yellow_taxi", "15"),
         ("staging.stg_nyc_yellow_taxi rows", f"SELECT count() FROM {STAGING}.stg_nyc_yellow_taxi", "7"),
         ("marts.fct_daily_zone_metrics rows", f"SELECT count() FROM {MARTS}.fct_daily_zone_metrics", "5"),
     ]

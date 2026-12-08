@@ -42,9 +42,13 @@ SELECT
  
 FROM source_data
  
-WHERE PULocationID > 0                         
-  AND DOLocationID > 0                      
-  AND total_amount > 0          
-  AND trip_distance > 0                     
-  AND fare_amount > 0                              
+WHERE PULocationID > 0
+  AND DOLocationID > 0
+  AND isFinite(total_amount)
+  AND total_amount > 0
+  AND isFinite(trip_distance)
+  AND trip_distance > 0
+  AND isFinite(fare_amount)
+  AND fare_amount > 0
+  AND isFinite(tip_amount)
   AND tpep_dropoff_datetime > tpep_pickup_datetime 
