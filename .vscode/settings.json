@@ -2,7 +2,6 @@
   "files.associations": {
     "*.sql": "jinja-sql"
   },
-  "python.defaultInterpreterPath": "${workspaceFolder}/.venv/Scripts/python.exe",
   "terminal.integrated.env.windows": {
     "PATH": "${workspaceFolder}\\.venv\\Scripts;${env:PATH}"
   },
