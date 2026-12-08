@@ -204,9 +204,13 @@ def main() -> int:
                 f"""
                 SELECT count()
                 FROM {marts}.fct_daily_zone_metrics
-                WHERE celkem_jizd <= 0
+                WHERE isNull(celkem_jizd)
+                   OR celkem_jizd <= 0
+                   OR coalesce(isFinite(celkove_trzby_usd), 0) = 0
                    OR celkove_trzby_usd < 0
+                   OR coalesce(isFinite(prumerna_vzdalenost_mil), 0) = 0
                    OR prumerna_vzdalenost_mil <= 0
+                   OR coalesce(isFinite(prumerne_dysko_usd), 0) = 0
                    OR prumerne_dysko_usd < 0
                 """,
                 "0",
