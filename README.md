@@ -1,17 +1,18 @@
 # dbt + ClickHouse starter
 
-A small dbt project for ClickHouse. It models NYC taxi zones as a staging view and defines tests for missing or duplicate location IDs.
+A small dbt project for ClickHouse. It models raw NYC taxi data through staging views into star-schema marts and validates the pipeline with automated tests and data-quality checks.
 
 | Start with | What you’ll see |
 | :--- | :--- |
 | [Sources](models/staging/sources.yml) | The raw NYC taxi tables and zone lookup. |
 | [Staging model](models/staging/stg_taxi_zones.sql) | A view that gives the raw fields consistent column names. |
 | [Tests](models/staging/schema.yml) | Uniqueness and non-null checks for the zone ID. |
+| [Marts](models/marts) | Final zone dimension and daily zone-metrics fact tables. |
 
-The setup below expects access to the ClickHouse instance configured in [setup.py](setup.py) and a provisioned raw taxi-zone table. After setup, run the model and its tests with a single command.
+The setup below expects access to the ClickHouse instance configured in [setup.py](setup.py) and provisioned raw taxi tables. After setup, run all models and their tests with a single command.
 
 ```sh
-dbt build --select stg_taxi_zones
+dbt build
 ```
 
 ## Nastavení projektu
