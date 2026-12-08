@@ -251,11 +251,9 @@ def main():
     # 4. Instalace dbt-clickhouse
     print("\n[4/5] Příprava Python prostředí a instalace dbt-clickhouse...")
     if IS_CODESPACES:
-        dbt_bin = shutil.which("dbt")
-        if not dbt_bin:
-            print("  Instaluji dbt-clickhouse...")
-            subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "-r", str(REQUIREMENTS_FILE)], check=True)
-            dbt_bin = shutil.which("dbt") or "dbt"
+        print("  Instaluji/ověřuji připnuté Python závislosti...")
+        subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "-r", str(REQUIREMENTS_FILE)], check=True)
+        dbt_bin = shutil.which("dbt") or "dbt"
         print("  OK: dbt-clickhouse je připraven.")
     else:
         venv_dir = PROJECT_ROOT / ".venv"
@@ -263,10 +261,9 @@ def main():
         if not venv_python.exists():
             print("  Vytvářím virtuální prostředí .venv...")
             subprocess.run([sys.executable, "-m", "venv", str(venv_dir)], check=True)
-        if not venv_dbt.exists():
-            print("  Instaluji dbt-clickhouse...")
-            subprocess.run([str(venv_python), "-m", "pip", "install", "--upgrade", "pip", "--quiet"], check=True)
-            subprocess.run([str(venv_python), "-m", "pip", "install", "-r", str(REQUIREMENTS_FILE), "--quiet"], check=True)
+        print("  Instaluji/ověřuji připnuté Python závislosti...")
+        subprocess.run([str(venv_python), "-m", "pip", "install", "--upgrade", "pip", "--quiet"], check=True)
+        subprocess.run([str(venv_python), "-m", "pip", "install", "-r", str(REQUIREMENTS_FILE), "--quiet"], check=True)
         dbt_bin = str(venv_dbt)
         print("  OK: dbt-clickhouse je připraven v .venv.")
 
