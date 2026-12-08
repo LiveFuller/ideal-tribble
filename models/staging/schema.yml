@@ -8,3 +8,19 @@ models:
         tests:
           - unique
           - not_null
+
+  - name: stg_nyc_yellow_taxi
+    description: "Vyčištěné záznamy jízd žlutých taxíků"
+    columns:
+      - name: pickup_location_id
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_zones')
+                field: location_id
+      - name: dropoff_location_id
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_zones')
+                field: location_id

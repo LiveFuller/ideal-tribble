@@ -215,8 +215,8 @@ def run_dbt(dbt_bin: str, profile_dir: Path) -> None:
     test_result = run_process([dbt_bin, "test"], cwd=ROOT, env=env)
     test_output = ANSI.sub("", test_result.stdout + test_result.stderr)
     print(test_output)
-    if not re.search(r"PASS=2\s+WARN=0\s+ERROR=0", test_output):
-        raise RuntimeError("dbt test did not report PASS=2 WARN=0 ERROR=0")
+    if not re.search(r"PASS=4\s+WARN=0\s+ERROR=0", test_output):
+        raise RuntimeError("dbt test did not report PASS=4 WARN=0 ERROR=0")
 
 
 def verify_project_name_override(dbt_bin: str, profile_dir: Path) -> None:

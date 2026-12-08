@@ -101,7 +101,7 @@ Repozitář obsahuje GitHub Actions workflow `.github/workflows/verify.yml`, kte
 
 ```text
 dbt run:  PASS=4 WARN=0 ERROR=0
-dbt test: PASS=2 WARN=0 ERROR=0
+dbt test: PASS=4 WARN=0 ERROR=0
 data quality: failures=0
 raw.taxi_zones = staging.stg_taxi_zones = marts.dim_zones = 265
 ```
