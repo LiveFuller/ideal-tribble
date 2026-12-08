@@ -56,7 +56,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scheme", default="http", choices=["http", "https"])
     parser.add_argument("--host", default="localhost")
-    parser.add_argument("--port", type=int, default=8123)
+    parser.add_argument("--port", type=int, default=18123)
     parser.add_argument("--user", default="zaigla_oliver")
     parser.add_argument("--password", default=os.environ.get("CLICKHOUSE_PASSWORD", "sandbox-pass"))
     parser.add_argument("--prefix", default="zaigla_oliver_yt", help="database prefix before _raw/_staging/_marts")

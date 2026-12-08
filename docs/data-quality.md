@@ -6,7 +6,7 @@
 python3 scripts/check_data_quality.py
 ```
 
-Defaults target the local sandbox (`localhost:8123`, user `zaigla_oliver`, password `sandbox-pass`). For another ClickHouse instance pass `--scheme`, `--host`, `--port`, `--user`, `--prefix` and set `CLICKHOUSE_PASSWORD` in the environment instead of typing the password into shell history.
+Defaults target the local sandbox (`localhost:18123`, user `zaigla_oliver`, password `sandbox-pass`). For another ClickHouse instance pass `--scheme`, `--host`, `--port`, `--user`, `--prefix` and set `CLICKHOUSE_PASSWORD` in the environment instead of typing the password into shell history.
 
 ## What is checked
 
