@@ -27,7 +27,7 @@ Defaults target the local sandbox (`localhost:18123`, user `zaigla_oliver`, pass
 
 - Zone IDs are integer types in raw and marts.
 - Zone text attributes are strings.
-- Staging zone IDs are integers, `datum_jizdy` is a `Date`, payment labels are strings, and derived duration/amount fields are numeric.
+- Staging zone IDs are integers, `datum_jizdy` is a `Date`, pickup/dropoff times are datetimes, payment labels are strings, and derived duration/amount fields are numeric.
 - Fact `datum_jizdy` is a `Date`; fact metrics are integer or floating-point numeric types.
 
 ### Staging validity filters

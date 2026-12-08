@@ -58,6 +58,13 @@ def is_date_type(type_name: str) -> bool:
     return without_nullable(type_name) in {"Date", "Date32"}
 
 
+def is_datetime_type(type_name: str) -> bool:
+    inner = without_nullable(type_name)
+    if inner == "DateTime" or re.fullmatch(r"DateTime\('[^']+'\)", inner):
+        return True
+    return bool(re.fullmatch(r"DateTime64\(\d+(,\s*'[^']+')?\)", inner))
+
+
 def is_float_type(type_name: str) -> bool:
     inner = without_nullable(type_name)
     if inner in {"Float32", "Float64"}:
@@ -269,6 +276,8 @@ def main() -> int:
             TypeCheck("staging pickup_location_id is integer", staging, "stg_nyc_yellow_taxi", "pickup_location_id", is_integer_type, "integer"),
             TypeCheck("staging dropoff_location_id is integer", staging, "stg_nyc_yellow_taxi", "dropoff_location_id", is_integer_type, "integer"),
             TypeCheck("staging datum_jizdy is date", staging, "stg_nyc_yellow_taxi", "datum_jizdy", is_date_type, "date"),
+            TypeCheck("staging pickup_cas is datetime", staging, "stg_nyc_yellow_taxi", "pickup_cas", is_datetime_type, "datetime"),
+            TypeCheck("staging dropoff_cas is datetime", staging, "stg_nyc_yellow_taxi", "dropoff_cas", is_datetime_type, "datetime"),
             TypeCheck("staging doba_jizdy_min is numeric", staging, "stg_nyc_yellow_taxi", "doba_jizdy_min", is_float_type, "numeric"),
             TypeCheck("staging vzdalenost_mil is numeric", staging, "stg_nyc_yellow_taxi", "vzdalenost_mil", is_float_type, "numeric"),
             TypeCheck("staging platebni_metoda_nazev is string", staging, "stg_nyc_yellow_taxi", "platebni_metoda_nazev", is_string_type, "string"),

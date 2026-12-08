@@ -2,6 +2,7 @@ import unittest
 
 from scripts.check_data_quality import (
     is_date_type,
+    is_datetime_type,
     is_float_type,
     is_integer_type,
     is_string_type,
@@ -34,6 +35,16 @@ class TypePredicateTest(unittest.TestCase):
         self.assertTrue(is_date_type("Date32"))
         self.assertTrue(is_date_type("Nullable(Date)"))
         self.assertFalse(is_date_type("DateTime"))
+
+    def test_datetime_types(self) -> None:
+        for type_name in ["DateTime", "DateTime('UTC')", "DateTime('America/New_York')", "DateTime64(3)", "DateTime64(3, 'UTC')", "Nullable(DateTime)"]:
+            with self.subTest(type_name=type_name):
+                self.assertTrue(is_datetime_type(type_name))
+
+    def test_datetime_types_reject_other_or_malformed_types(self) -> None:
+        for type_name in ["Date", "String", "DateTime(", "DateTime64", "DateTime64(x)"]:
+            with self.subTest(type_name=type_name):
+                self.assertFalse(is_datetime_type(type_name))
 
     def test_numeric_metric_types(self) -> None:
         for type_name in ["Float32", "Float64", "Decimal(10, 2)", "Decimal32(2)", "Decimal64(4)", "Decimal128(6)", "Decimal256(8)", "Nullable(Float64)"]:
