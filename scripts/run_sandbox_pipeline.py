@@ -162,8 +162,8 @@ def load_fixtures(ch: ClickHouse) -> None:
         (1, '2024-01-01 08:00:50', '2024-01-01 08:20:10', 1, 4, 1, 3.2, 1, 15.0, 3.0, 20.5),
         (1, '2024-01-01 09:00:00', '2024-01-01 09:30:00', 1, 5, NULL, 4.0, 1, 18.0, 2.0, 23.0),
         (2, '2024-01-01 10:00:00', '2024-01-01 10:15:00', 2, 7, 2, 2.1, 2, 12.0, 0.0, 14.0),
-        (1, '2024-01-02 11:00:00', '2024-01-02 11:45:00', 3, 8, 1, 7.5, 1, 25.0, 5.0, 34.0),
-        (1, '2024-01-02 12:00:00', '2024-01-02 12:10:00', 4, 9, 3, 1.4, 1, 8.0, 1.0, 10.0),
+        (1, '2024-01-02 11:00:00', '2024-01-02 11:45:00', 3, 8, 1, 7.5, 5, 25.0, 5.0, 34.0),
+        (1, '2024-01-02 12:00:00', '2024-01-02 12:10:00', 4, 9, 3, 1.4, 6, 8.0, 1.0, 10.0),
         (2, '2024-01-02 13:00:00', '2024-01-02 13:25:00', 4, 10, 1, 2.7, 2, 10.0, 1.5, 13.5),
         (1, '2024-01-03 14:00:00', '2024-01-03 14:05:00', 5, 11, 1, 0.8, 1, 6.0, 0.5, 7.5),
         (1, '2024-01-03 15:00:00', '2024-01-03 15:00:00', 6, 12, 1, 2.0, 1, 9.0, 1.0, 11.0),
@@ -266,6 +266,8 @@ def verify_counts(ch: ClickHouse) -> None:
         ("staging.stg_nyc_yellow_taxi rows", f"SELECT count() FROM {STAGING}.stg_nyc_yellow_taxi", "7"),
         ("staging excludes fixture negative tips", f"SELECT count() FROM {STAGING}.stg_nyc_yellow_taxi WHERE dysko_usd < 0", "0"),
         ("staging duration uses elapsed minutes", f"SELECT concat(toString(doba_jizdy_min), '|', toTypeName(doba_jizdy_min)) FROM {STAGING}.stg_nyc_yellow_taxi WHERE pickup_cas = toDateTime('2024-01-01 08:00:50')", "19.33|Float64"),
+        ("staging labels payment code 5", f"SELECT platebni_metoda_nazev FROM {STAGING}.stg_nyc_yellow_taxi WHERE platebni_metoda_kod = 5", "Neznámé"),
+        ("staging labels payment code 6", f"SELECT platebni_metoda_nazev FROM {STAGING}.stg_nyc_yellow_taxi WHERE platebni_metoda_kod = 6", "Zrušeno"),
         ("marts.fct_daily_zone_metrics rows", f"SELECT count() FROM {MARTS}.fct_daily_zone_metrics", "5"),
     ]
     failures = []
