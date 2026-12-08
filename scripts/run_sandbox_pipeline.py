@@ -385,6 +385,22 @@ def run_invalid_metric_negative_control(ch: ClickHouse, port: int) -> None:
     )
 
 
+def run_zero_revenue_negative_control(ch: ClickHouse, port: int) -> None:
+    run_quality_negative_control(
+        ch,
+        port,
+        label="zero revenue",
+        marker_date="2099-01-03",
+        pickup_location_id=997,
+        borough="EWR",
+        zone_name="Newark Airport",
+        revenue="0.0",
+        distance="1.0",
+        tip="1.0",
+        expected_check="metrics stay in valid ranges",
+    )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=18123)
@@ -412,6 +428,7 @@ def main() -> int:
     run_quality_suite(args.port)
     run_missing_zone_negative_control(ch, args.port)
     run_invalid_metric_negative_control(ch, args.port)
+    run_zero_revenue_negative_control(ch, args.port)
     run_quality_suite(args.port)
     print("Sandbox pipeline completed successfully.")
     return 0

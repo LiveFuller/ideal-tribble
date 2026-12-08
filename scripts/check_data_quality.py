@@ -250,7 +250,7 @@ def main() -> int:
                 WHERE isNull(celkem_jizd)
                    OR celkem_jizd <= 0
                    OR coalesce(isFinite(celkove_trzby_usd), 0) = 0
-                   OR celkove_trzby_usd < 0
+                   OR celkove_trzby_usd <= 0
                    OR coalesce(isFinite(prumerna_vzdalenost_mil), 0) = 0
                    OR prumerna_vzdalenost_mil <= 0
                    OR coalesce(isFinite(prumerne_dysko_usd), 0) = 0

@@ -36,8 +36,8 @@ Defaults target the local sandbox (`localhost:18123`, user `zaigla_oliver`, pass
 ### Metric ranges
 
 - `celkem_jizd` must be positive.
-- Revenue, distance, and tip averages must be finite (not null, NaN, or infinite) and must not be negative.
-- Average distance must be positive because the staging model filters zero-distance rides.
+- Revenue and average distance must be finite (not null, NaN, or infinite) and positive because the staging model requires positive totals/distances.
+- Tip averages must be finite and must not be negative; zero tips are valid.
 
 ## Documented source-data characteristics
 
@@ -51,7 +51,7 @@ These are intentional properties of the official NYC taxi-zone lookup, not pipel
 
 ## Negative control
 
-`run_sandbox_pipeline.py` temporarily inserts synthetic bad fact rows, confirms that the quality suite reports exactly the expected missing-zone and non-finite-metric failures, removes those rows, and reruns the positive quality suite. This verifies that the checks are not silently passing when a joined zone is absent or a metric is invalid.
+`run_sandbox_pipeline.py` temporarily inserts synthetic bad fact rows, confirms that the quality suite reports exactly the expected missing-zone, non-finite-metric, and zero-revenue failures, removes those rows, and reruns the positive quality suite. This verifies that the checks are not silently passing when a joined zone is absent or a metric is invalid.
 
 ## Latest sandbox result
 
