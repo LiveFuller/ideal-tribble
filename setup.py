@@ -20,6 +20,15 @@ IS_WINDOWS = platform.system().lower() == "windows"
 IS_CODESPACES = os.environ.get("CODESPACES") == "true"
 
 
+VSCODE_EXTENSIONS = [
+    "innoverio.vscode-dbt-power-user",
+    "ms-python.python",
+    "samuelcolvin.jinjahtml",
+    "redhat.vscode-yaml",
+    "cldwalker.clickhouse-language-support",
+]
+
+
 def venv_tool_paths(venv_dir: Path, is_windows: bool) -> tuple[Path, Path]:
     scripts_dir = "Scripts" if is_windows else "bin"
     suffix = ".exe" if is_windows else ""
@@ -263,12 +272,7 @@ def main():
     print("\n[5/5] Kontrola rozšíření a spuštění 'dbt debug'...")
     code_cmd = shutil.which("code")
     if code_cmd:
-        for ext in [
-            "innoverio.vscode-dbt-power-user",
-            "samuelcolvin.jinjahtml",
-            "redhat.vscode-yaml",
-            "cldwalker.clickhouse-language-support",
-        ]:
+        for ext in VSCODE_EXTENSIONS:
             subprocess.run([code_cmd, "--install-extension", ext, "--force"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     dbt_work_dir = PROJECT_ROOT / "dbt_project" if (PROJECT_ROOT / "dbt_project" / "dbt_project.yml").exists() else PROJECT_ROOT
