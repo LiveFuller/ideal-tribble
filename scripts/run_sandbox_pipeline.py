@@ -21,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTAINER = "ideal-tribble-clickhouse-sandbox"
-IMAGE = "clickhouse/clickhouse-server:24.8"
+IMAGE = "clickhouse/clickhouse-server:24.8.14.39"
 USER = "zaigla_oliver"
 PASSWORD = "sandbox-pass"
 PREFIX = "zaigla_oliver_yt"
