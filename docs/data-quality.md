@@ -16,6 +16,7 @@ Defaults target the local sandbox (`localhost:18123`, user `zaigla_oliver`, pass
 - `LocationID` values are unique and cover the complete range 1–265 with no gaps.
 - `staging.stg_taxi_zones` and `marts.dim_zones` both keep exactly 265 rows.
 - `marts.fct_daily_zone_metrics` has no duplicate `(datum_jizdy, pickup_location_id)` rows.
+- The sandbox verifies exact byte-level apostrophe escaping by comparing `hex(Zone)` for the official `Eltingville/Annadale/Prince's Bay` lookup row.
 
 ### Nulls and empty values
 
