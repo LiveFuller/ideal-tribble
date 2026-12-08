@@ -28,6 +28,10 @@ Defaults target the local sandbox (`localhost:18123`, user `zaigla_oliver`, pass
 - Zone text attributes are strings.
 - `datum_jizdy` is a `Date`; fact metrics are integer or floating-point numeric types.
 
+### Staging validity filters
+
+- `stg_nyc_yellow_taxi` must not contain rows with non-positive pickup/dropoff zone IDs, non-finite or non-positive fare/distance/total amounts, non-finite tips, or dropoff times at/before pickup times.
+
 ### Metric ranges
 
 - `celkem_jizd` must be positive.
@@ -64,6 +68,6 @@ The sandbox also produced these stage counts:
 | distinct raw `LocationID` | 265 |
 | `staging.stg_taxi_zones` | 265 |
 | `marts.dim_zones` | 265 |
-| sandbox `raw.nyc_yellow_taxi` fixture rows | 13 |
+| sandbox `raw.nyc_yellow_taxi` fixture rows | 15 |
 | `staging.stg_nyc_yellow_taxi` rows after quality filters | 7 |
 | `marts.fct_daily_zone_metrics` rows | 5 |
