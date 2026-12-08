@@ -79,11 +79,18 @@ Repozitář obsahuje tyto pomocné soubory ve složce `scripts/`:
 
 ### Rychlé ověření z čistého stavu
 
-Požadavky: Docker a nainstalované `dbt-clickhouse` (`pip install dbt-clickhouse`).
+Požadavky: Docker a Python závislosti z `requirements-dev.txt`.
 
 ```bash
+python3 -m pip install -r requirements-dev.txt
 python3 scripts/build_taxi_zones_insert.py
 python3 scripts/run_sandbox_pipeline.py
+```
+
+Lint Python skriptů:
+
+```bash
+ruff check scripts setup.py
 ```
 
 `run_sandbox_pipeline.py` pokaždé smaže a znovu vytvoří Docker kontejner `ideal-tribble-clickhouse-sandbox`. Sandbox používá malou ukázkovou sadu jízd, takže ověřuje logiku pipeline end to end, ne objem produkčních dat. Očekávané výsledky:

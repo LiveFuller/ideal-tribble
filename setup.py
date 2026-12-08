@@ -14,6 +14,7 @@ from pathlib import Path
 CLICKHOUSE_HOST = "clickhouse.pochop.it"
 CLICKHOUSE_URL = f"https://{CLICKHOUSE_HOST}"
 PROJECT_ROOT = Path(__file__).resolve().parent
+REQUIREMENTS_FILE = PROJECT_ROOT / "requirements.txt"
 IS_WINDOWS = platform.system().lower() == "windows"
 IS_CODESPACES = os.environ.get("CODESPACES") == "true" or not IS_WINDOWS
 
@@ -216,7 +217,7 @@ def main():
         dbt_bin = shutil.which("dbt")
         if not dbt_bin:
             print("  Instaluji dbt-clickhouse...")
-            subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "dbt-clickhouse"], check=True)
+            subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "-r", str(REQUIREMENTS_FILE)], check=True)
             dbt_bin = shutil.which("dbt") or "dbt"
         print("  OK: dbt-clickhouse je připraven.")
     else:
@@ -229,7 +230,7 @@ def main():
         if not venv_dbt.exists():
             print("  Instaluji dbt-clickhouse...")
             subprocess.run([str(venv_python), "-m", "pip", "install", "--upgrade", "pip", "--quiet"], check=True)
-            subprocess.run([str(venv_python), "-m", "pip", "install", "dbt-clickhouse", "--quiet"], check=True)
+            subprocess.run([str(venv_python), "-m", "pip", "install", "-r", str(REQUIREMENTS_FILE), "--quiet"], check=True)
         dbt_bin = str(venv_dbt)
         print("  OK: dbt-clickhouse je připraven v .venv.")
 
