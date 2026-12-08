@@ -1,0 +1,279 @@
+#!/usr/bin/env python3
+"""Run data-quality checks for the NYC taxi dbt/ClickHouse pipeline.
+
+The defaults target the local Docker sandbox used in this repository. For a remote
+school ClickHouse use --host clickhouse.pochop.it --scheme https and provide the
+password through CLICKHOUSE_PASSWORD.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import re
+import sys
+import urllib.parse
+import urllib.request
+from dataclasses import dataclass
+from typing import Callable
+
+
+@dataclass
+class ScalarCheck:
+    name: str
+    sql: str
+    expected: str
+    severity: str = "FAIL"
+
+
+@dataclass
+class TypeCheck:
+    name: str
+    database: str
+    table: str
+    column: str
+    predicate: Callable[[str], bool]
+    expected_description: str
+
+
+def is_integer_type(type_name: str) -> bool:
+    return bool(re.match(r"^(U?Int(8|16|32|64|128|256)|Decimal(32|64|128|256)?\(.+\))$", type_name))
+
+
+def is_string_type(type_name: str) -> bool:
+    return type_name == "String" or type_name.startswith("LowCardinality(String")
+
+
+def is_date_type(type_name: str) -> bool:
+    return type_name in {"Date", "Date32"}
+
+
+def is_float_type(type_name: str) -> bool:
+    return type_name in {"Float32", "Float64"} or type_name.startswith("Decimal")
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--scheme", default="http", choices=["http", "https"])
+    parser.add_argument("--host", default="localhost")
+    parser.add_argument("--port", type=int, default=8123)
+    parser.add_argument("--user", default="zaigla_oliver")
+    parser.add_argument("--password", default=os.environ.get("CLICKHOUSE_PASSWORD", "sandbox-pass"))
+    parser.add_argument("--prefix", default="zaigla_oliver_yt", help="database prefix before _raw/_staging/_marts")
+    parser.add_argument("--timeout", type=int, default=20)
+    return parser
+
+
+def main() -> int:
+    args = build_parser().parse_args()
+    raw = f"{args.prefix}_raw"
+    staging = f"{args.prefix}_staging"
+    marts = f"{args.prefix}_marts"
+
+    def scalar_checks() -> list[ScalarCheck]:
+        return [
+            ScalarCheck(
+                "raw taxi_zones row count is exactly 265",
+                f"SELECT count() FROM {raw}.taxi_zones",
+                "265",
+            ),
+            ScalarCheck(
+                "raw taxi_zones has no duplicate LocationID",
+                f"SELECT count() - uniqExact(LocationID) FROM {raw}.taxi_zones",
+                "0",
+            ),
+            ScalarCheck(
+                "raw taxi_zones has no zero IDs or empty text fields",
+                f"""
+                SELECT count()
+                FROM {raw}.taxi_zones
+                WHERE LocationID = 0
+                   OR empty(Borough)
+                   OR empty(Zone)
+                   OR empty(service_zone)
+                """,
+                "0",
+            ),
+            ScalarCheck(
+                "raw taxi_zones has no missing IDs in range 1..265",
+                f"""
+                SELECT count()
+                FROM numbers(1, 265)
+                WHERE number NOT IN (SELECT LocationID FROM {raw}.taxi_zones)
+                """,
+                "0",
+            ),
+            ScalarCheck(
+                "raw taxi_zones keeps the two official placeholder rows",
+                f"""
+                SELECT count()
+                FROM {raw}.taxi_zones
+                WHERE Borough IN ('Unknown', 'N/A')
+                   OR Zone = 'N/A'
+                   OR service_zone = 'N/A'
+                """,
+                "2",
+                severity="INFO",
+            ),
+            ScalarCheck(
+                "raw taxi_zones duplicate zone names match official lookup",
+                f"""
+                SELECT count()
+                FROM (
+                    SELECT Zone, count() AS rows_per_name
+                    FROM {raw}.taxi_zones
+                    GROUP BY Zone
+                    HAVING rows_per_name > 1
+                )
+                """,
+                "2",
+                severity="INFO",
+            ),
+            ScalarCheck(
+                "staging stg_taxi_zones row count is exactly 265",
+                f"SELECT count() FROM {staging}.stg_taxi_zones",
+                "265",
+            ),
+            ScalarCheck(
+                "marts dim_zones row count is exactly 265",
+                f"SELECT count() FROM {marts}.dim_zones",
+                "265",
+            ),
+            ScalarCheck(
+                "marts dim_zones has no duplicate location_id",
+                f"SELECT count() - uniqExact(location_id) FROM {marts}.dim_zones",
+                "0",
+            ),
+            ScalarCheck(
+                "marts dim_zones has no zero IDs or empty text fields",
+                f"""
+                SELECT count()
+                FROM {marts}.dim_zones
+                WHERE location_id = 0
+                   OR empty(borough)
+                   OR empty(zone_name)
+                   OR empty(service_zone)
+                """,
+                "0",
+            ),
+            ScalarCheck(
+                "marts dim_zones has no missing IDs in range 1..265",
+                f"""
+                SELECT count()
+                FROM numbers(1, 265)
+                WHERE number NOT IN (SELECT location_id FROM {marts}.dim_zones)
+                """,
+                "0",
+            ),
+            ScalarCheck(
+                "fact table has no duplicate day/pickup-zone rows",
+                f"""
+                SELECT count()
+                FROM (
+                    SELECT datum_jizdy, pickup_location_id, count() AS rows_per_key
+                    FROM {marts}.fct_daily_zone_metrics
+                    GROUP BY datum_jizdy, pickup_location_id
+                    HAVING rows_per_key > 1
+                )
+                """,
+                "0",
+            ),
+            ScalarCheck(
+                "fact table has no missing joined zone attributes",
+                f"""
+                SELECT count()
+                FROM {marts}.fct_daily_zone_metrics
+                WHERE isNull(borough) OR isNull(zone_name)
+                """,
+                "0",
+            ),
+            ScalarCheck(
+                "fact table metrics stay in valid ranges",
+                f"""
+                SELECT count()
+                FROM {marts}.fct_daily_zone_metrics
+                WHERE celkem_jizd <= 0
+                   OR celkove_trzby_usd < 0
+                   OR prumerna_vzdalenost_mil <= 0
+                   OR prumerne_dysko_usd < 0
+                """,
+                "0",
+            ),
+        ]
+
+    def type_checks() -> list[TypeCheck]:
+        return [
+            TypeCheck("raw taxi_zones LocationID is integer", raw, "taxi_zones", "LocationID", is_integer_type, "integer"),
+            TypeCheck("raw taxi_zones Borough is string", raw, "taxi_zones", "Borough", is_string_type, "string"),
+            TypeCheck("raw taxi_zones Zone is string", raw, "taxi_zones", "Zone", is_string_type, "string"),
+            TypeCheck("raw taxi_zones service_zone is string", raw, "taxi_zones", "service_zone", is_string_type, "string"),
+            TypeCheck("marts dim_zones location_id is integer", marts, "dim_zones", "location_id", is_integer_type, "integer"),
+            TypeCheck("marts fact datum_jizdy is date", marts, "fct_daily_zone_metrics", "datum_jizdy", is_date_type, "date"),
+            TypeCheck("marts fact pickup_location_id is integer", marts, "fct_daily_zone_metrics", "pickup_location_id", is_integer_type, "integer"),
+            TypeCheck("marts fact celkem_jizd is integer", marts, "fct_daily_zone_metrics", "celkem_jizd", is_integer_type, "integer"),
+            TypeCheck("marts fact celkove_trzby_usd is numeric", marts, "fct_daily_zone_metrics", "celkove_trzby_usd", is_float_type, "numeric"),
+            TypeCheck("marts fact prumerna_vzdalenost_mil is numeric", marts, "fct_daily_zone_metrics", "prumerna_vzdalenost_mil", is_float_type, "numeric"),
+            TypeCheck("marts fact prumerne_dysko_usd is numeric", marts, "fct_daily_zone_metrics", "prumerne_dysko_usd", is_float_type, "numeric"),
+        ]
+
+    def query(sql: str) -> str:
+        endpoint = f"{args.scheme}://{args.host}:{args.port}/"
+        request = urllib.request.Request(
+            endpoint,
+            data=sql.encode("utf-8"),
+            headers={"X-ClickHouse-User": args.user, "X-ClickHouse-Key": args.password},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=args.timeout) as response:
+                return response.read().decode("utf-8").strip()
+        except Exception as exc:
+            raise RuntimeError(f"ClickHouse query failed: {exc}\nSQL: {sql.strip()}") from exc
+
+    failures = 0
+    infos = 0
+
+    print("Scalar checks")
+    for check in scalar_checks():
+        try:
+            actual = query(check.sql)
+        except RuntimeError as exc:
+            actual = str(exc).splitlines()[0]
+        ok = actual == check.expected
+        if ok:
+            status = "PASS" if check.severity == "FAIL" else "INFO-PASS"
+        elif check.severity == "INFO":
+            status = "INFO"
+            infos += 1
+        else:
+            status = "FAIL"
+            failures += 1
+        print(f"{status:9} {check.name}: expected {check.expected}, got {actual}")
+
+    print("\nType checks")
+    for check in type_checks():
+        sql = (
+            "SELECT type FROM system.columns "
+            f"WHERE database = {quote_string(check.database)} "
+            f"AND table = {quote_string(check.table)} "
+            f"AND name = {quote_string(check.column)}"
+        )
+        try:
+            actual_type = query(sql)
+        except RuntimeError as exc:
+            actual_type = str(exc).splitlines()[0]
+        ok = bool(actual_type) and check.predicate(actual_type)
+        if not ok:
+            failures += 1
+        print(f"{'PASS' if ok else 'FAIL':9} {check.name}: expected {check.expected_description}, got {actual_type or '<missing>'}")
+
+    print(f"\nSummary: failures={failures}, info deviations={infos}")
+    return 1 if failures else 0
+
+
+def quote_string(value: str) -> str:
+    return "'" + value.replace("\\", "\\\\").replace("'", "\\'") + "'"
+
+
+if __name__ == "__main__":
+    sys.exit(main())
