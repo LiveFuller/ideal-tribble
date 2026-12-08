@@ -121,7 +121,7 @@ def main():
                 ver = ch_query(ch_user, ch_pass, "SELECT version()", method="GET")
                 print(f"  OK: Přihlášení úspěšné (ClickHouse {ver})")
                 authenticated = True
-        except Exception:
+        except (EOFError, OSError, ValueError):
             print("  Přihlášení neproběhlo, zadejte údaje znovu.")
 
     while not authenticated:
@@ -138,12 +138,12 @@ def main():
             ver = ch_query(ch_user, ch_pass, "SELECT version()", method="GET")
             print(f"  OK: Přihlášení úspěšné (ClickHouse {ver})")
             authenticated = True
-        except Exception as e:
+        except (EOFError, OSError, ValueError) as e:
             print(f"  CHYBA: Přihlášení selhalo ({e}). Zkuste to znovu.\n")
 
     # 2. Volba projektu / jmenného prostoru (yt, gt, capstone...)
     current_project = get_project_name()
-    print(f"\n[2/5] Nastavení projektu a jmenných prostorů...")
+    print("\n[2/5] Nastavení projektu a jmenných prostorů...")
     while True:
         try:
             entered = input(
@@ -173,7 +173,7 @@ def main():
             print(f"  OK: Zdrojová databáze '{student_raw_db}' nalezena.")
         else:
             print(f"  UPOZORNĚNÍ: Zdrojová databáze '{student_raw_db}' zatím na serveru neexistuje.")
-    except Exception as e:
+    except (OSError, ValueError) as e:
         print(f"  Upozornění při kontrole schématu: {e}")
 
     # 3. Uložení ~/.dbt/profiles.yml
@@ -203,8 +203,8 @@ def main():
     print(f"  OK: Profil uložen do {profile_path}")
 
     if shutil.which("git"):
-        name = subprocess.run(["git", "config", "--global", "user.name"], capture_output=True, text=True).stdout.strip()
-        email = subprocess.run(["git", "config", "--global", "user.email"], capture_output=True, text=True).stdout.strip()
+        name = subprocess.run(["git", "config", "--global", "user.name"], check=False, capture_output=True, text=True).stdout.strip()
+        email = subprocess.run(["git", "config", "--global", "user.email"], check=False, capture_output=True, text=True).stdout.strip()
         if not name:
             subprocess.run(["git", "config", "--global", "user.name", ch_user], check=False)
         if not email:
@@ -243,7 +243,7 @@ def main():
             "redhat.vscode-yaml",
             "cldwalker.clickhouse-language-support",
         ]:
-            subprocess.run([code_cmd, "--install-extension", ext, "--force"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            subprocess.run([code_cmd, "--install-extension", ext, "--force"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     dbt_work_dir = PROJECT_ROOT / "dbt_project" if (PROJECT_ROOT / "dbt_project" / "dbt_project.yml").exists() else PROJECT_ROOT
     subprocess.run([dbt_bin, "debug"], cwd=str(dbt_work_dir), check=False)

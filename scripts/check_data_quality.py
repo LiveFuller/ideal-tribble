@@ -12,10 +12,9 @@ import argparse
 import os
 import re
 import sys
-import urllib.parse
 import urllib.request
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable
 
 
 @dataclass
