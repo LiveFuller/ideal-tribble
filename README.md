@@ -63,3 +63,63 @@ dbt build                        # Spuštění modelů i testů najednou
 ```
 
 Příkazy můžete spouštět také přes menu úloh ve VS Code klávesovou zkratkou **`Ctrl + Shift + B`** nebo tlačítky nad SQL kódem.
+
+---
+
+## Reprodukovatelná pipeline a ověření v sandboxu
+
+Repozitář obsahuje tyto pomocné soubory ve složce `scripts/`:
+
+| Soubor | Účel |
+| :--- | :--- |
+| `build_taxi_zones_insert.py` | Stáhne oficiální NYC `taxi_zone_lookup.csv`, ověří počet, rozsah a unikátnost 265 zón a znovu vygeneruje `taxi_zones_insert.sql`. |
+| `taxi_zones_insert.sql` | Hotový jedno-paste SQL příkaz pro naplnění prázdné tabulky `zaigla_oliver_yt_raw.taxi_zones`. |
+| `check_data_quality.py` | Spustí kontroly počtů, null/prázdných hodnot, duplicit, typů a rozsahů metrik nad raw/staging/marts. |
+| `run_sandbox_pipeline.py` | Postaví čistý lokální ClickHouse v Dockeru, naplní fixture data, spustí `dbt run`, `dbt test`, ověří počty ve všech vrstvách a spustí data-quality suite. |
+
+### Rychlé ověření z čistého stavu
+
+Požadavky: Docker a nainstalované `dbt-clickhouse` (`pip install dbt-clickhouse`).
+
+```bash
+python3 scripts/build_taxi_zones_insert.py
+python3 scripts/run_sandbox_pipeline.py
+```
+
+`run_sandbox_pipeline.py` pokaždé smaže a znovu vytvoří Docker kontejner `ideal-tribble-clickhouse-sandbox`. Sandbox používá malou ukázkovou sadu jízd, takže ověřuje logiku pipeline end to end, ne objem produkčních dat. Očekávané výsledky:
+
+```text
+dbt run:  PASS=4 WARN=0 ERROR=0
+dbt test: PASS=2 WARN=0 ERROR=0
+data quality: failures=0
+raw.taxi_zones = staging.stg_taxi_zones = marts.dim_zones = 265
+```
+
+### Ruční použití INSERT souboru v ClickHouse Play
+
+1. Otevři `scripts/taxi_zones_insert.sql`.
+2. Zkopíruj celý obsah jako jeden SQL dotaz do ClickHouse Play.
+3. Spusť ho jen tehdy, když je cílová tabulka prázdná. ClickHouse `MergeTree` sám nededuplikuje opakovaný insert.
+4. Ověř počty:
+
+```sql
+SELECT count() FROM zaigla_oliver_yt_raw.taxi_zones;
+SELECT uniqExact(LocationID) FROM zaigla_oliver_yt_raw.taxi_zones;
+```
+
+Oba dotazy mají vrátit `265`. Po `dbt run` má vrátit `265` také:
+
+```sql
+SELECT count() FROM zaigla_oliver_yt_marts.dim_zones;
+```
+
+Ukázka faktové tabulky:
+
+```sql
+SELECT *
+FROM zaigla_oliver_yt_marts.fct_daily_zone_metrics
+ORDER BY celkove_trzby_usd DESC
+LIMIT 10;
+```
+
+Podrobnosti o kontrolách a zdokumentovaných vlastnostech zdrojového číselníku jsou v [docs/data-quality.md](docs/data-quality.md).
