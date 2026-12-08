@@ -6,10 +6,12 @@ from __future__ import annotations
 import argparse
 import csv
 import io
+import re
 import urllib.request
 from pathlib import Path
 
 CSV_URL = "https://d37ci6vzurychx.cloudfront.net/misc/taxi_zone_lookup.csv"
+DEFAULT_DATABASE = "zaigla_oliver_yt_raw"
 REQUIRED_COLUMNS = ["LocationID", "Borough", "Zone", "service_zone"]
 EXPECTED_ROWS = 265
 
@@ -53,13 +55,21 @@ def validate_rows(rows: list[dict[str, str]]) -> None:
         raise ValueError(f"missing LocationID values: {missing_ids}")
 
 
-def build_insert(rows: list[dict[str, str]]) -> str:
+def clickhouse_identifier(value: str) -> str:
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", value):
+        raise argparse.ArgumentTypeError(
+            "database must be an unquoted ClickHouse identifier containing only letters, digits, and underscores"
+        )
+    return value
+
+
+def build_insert(rows: list[dict[str, str]], database: str = DEFAULT_DATABASE) -> str:
     values = [
         f"({int(row['LocationID'])}, {sql_text(row['Borough'])}, {sql_text(row['Zone'])}, {sql_text(row['service_zone'])})"
         for row in rows
     ]
     return (
-        "INSERT INTO zaigla_oliver_yt_raw.taxi_zones\n"
+        f"INSERT INTO {database}.taxi_zones\n"
         "    (LocationID, Borough, Zone, service_zone)\n"
         "VALUES\n"
         + ",\n".join(values)
@@ -70,12 +80,13 @@ def build_insert(rows: list[dict[str, str]]) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--csv-url", default=CSV_URL)
+    parser.add_argument("--database", default=DEFAULT_DATABASE, type=clickhouse_identifier)
     parser.add_argument("--output", type=Path, default=Path(__file__).with_name("taxi_zones_insert.sql"))
     args = parser.parse_args()
 
     rows = load_rows(args.csv_url)
     validate_rows(rows)
-    sql = build_insert(rows)
+    sql = build_insert(rows, args.database)
     args.output.write_text(sql, encoding="utf-8")
     print(f"wrote {args.output} with {len(rows)} rows")
     return 0

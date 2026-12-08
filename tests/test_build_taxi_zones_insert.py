@@ -1,8 +1,12 @@
+import argparse
 import unittest
 
 from scripts.build_taxi_zones_insert import (
+    DEFAULT_DATABASE,
     EXPECTED_ROWS,
     REQUIRED_COLUMNS,
+    build_insert,
+    clickhouse_identifier,
     validate_rows,
 )
 
@@ -53,6 +57,19 @@ class ValidateRowsTest(unittest.TestCase):
 
     def test_required_columns_are_complete(self) -> None:
         self.assertEqual(REQUIRED_COLUMNS, ["LocationID", "Borough", "Zone", "service_zone"])
+
+
+class BuildInsertTest(unittest.TestCase):
+    def test_default_database_targets_oliver_raw_namespace(self) -> None:
+        self.assertTrue(build_insert(valid_rows()).startswith(f"INSERT INTO {DEFAULT_DATABASE}.taxi_zones\n"))
+
+    def test_custom_database_targets_custom_raw_namespace(self) -> None:
+        self.assertTrue(build_insert(valid_rows(), "student_gt_raw").startswith("INSERT INTO student_gt_raw.taxi_zones\n"))
+
+    def test_rejects_unsafe_database_identifier(self) -> None:
+        for value in ["a;DROP", "a`b", "1abc", "a-b", ""]:
+            with self.subTest(value=value), self.assertRaises(argparse.ArgumentTypeError):
+                clickhouse_identifier(value)
 
 
 if __name__ == "__main__":

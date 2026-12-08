@@ -109,7 +109,7 @@ raw.taxi_zones = staging.stg_taxi_zones = marts.dim_zones = 265
 
 ### Ruční použití INSERT souboru v ClickHouse Play
 
-1. Otevři `scripts/taxi_zones_insert.sql`.
+1. Otevři `scripts/taxi_zones_insert.sql`. Pro jiný login nebo projekt než výchozí `zaigla_oliver_yt_raw` ho nejdřív znovu vygeneruj přes `python3 scripts/build_taxi_zones_insert.py --database '<login>_<projekt>_raw'`.
 2. Zkopíruj celý obsah jako jeden SQL dotaz do ClickHouse Play.
 3. Spusť ho jen tehdy, když je cílová tabulka prázdná. ClickHouse `MergeTree` sám nededuplikuje opakovaný insert.
 4. Ověř počty:
