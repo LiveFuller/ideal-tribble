@@ -36,11 +36,14 @@ class TypePredicateTest(unittest.TestCase):
         self.assertFalse(is_date_type("DateTime"))
 
     def test_numeric_metric_types(self) -> None:
-        self.assertTrue(is_float_type("Float32"))
-        self.assertTrue(is_float_type("Float64"))
-        self.assertTrue(is_float_type("Decimal(10, 2)"))
-        self.assertTrue(is_float_type("Nullable(Float64)"))
-        self.assertFalse(is_float_type("UInt64"))
+        for type_name in ["Float32", "Float64", "Decimal(10, 2)", "Decimal32(2)", "Decimal64(4)", "Decimal128(6)", "Decimal256(8)", "Nullable(Float64)"]:
+            with self.subTest(type_name=type_name):
+                self.assertTrue(is_float_type(type_name))
+
+    def test_numeric_metric_types_reject_other_or_malformed_types(self) -> None:
+        for type_name in ["UInt64", "Decimal", "DecimalFoo", "Decimal32", "Decimal32(x)", "Decimal(10)", "Decimal(10, x)"]:
+            with self.subTest(type_name=type_name):
+                self.assertFalse(is_float_type(type_name))
 
 
 if __name__ == "__main__":
