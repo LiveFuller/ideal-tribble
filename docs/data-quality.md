@@ -31,7 +31,7 @@ Defaults target the local sandbox (`localhost:18123`, user `zaigla_oliver`, pass
 
 ### Staging validity filters
 
-- `stg_nyc_yellow_taxi` must not contain rows with non-positive pickup/dropoff zone IDs, non-finite or non-positive fare/distance/total amounts, non-finite tips, or dropoff times at/before pickup times.
+- `stg_nyc_yellow_taxi` must not contain rows with non-positive pickup/dropoff zone IDs, non-finite or non-positive fare/distance/total amounts, non-finite or negative tips, or dropoff times at/before pickup times.
 
 ### Metric ranges
 
@@ -69,6 +69,6 @@ The sandbox also produced these stage counts:
 | distinct raw `LocationID` | 265 |
 | `staging.stg_taxi_zones` | 265 |
 | `marts.dim_zones` | 265 |
-| sandbox `raw.nyc_yellow_taxi` fixture rows | 15 |
+| sandbox `raw.nyc_yellow_taxi` fixture rows | 16 |
 | `staging.stg_nyc_yellow_taxi` rows after quality filters | 7 |
 | `marts.fct_daily_zone_metrics` rows | 5 |

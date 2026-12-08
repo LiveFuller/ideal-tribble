@@ -173,7 +173,8 @@ def load_fixtures(ch: ClickHouse) -> None:
         (1, '2024-01-03 19:00:00', '2024-01-03 19:20:00', 9, 15, 1, 2.0, 1, 9.0, 1.0, 0.0),
         (1, '2024-01-03 20:00:00', '2024-01-03 20:20:00', 10, 16, 1, 2.0, 1, 0.0, 1.0, 11.0),
         (1, '2024-01-04 08:00:00', '2024-01-04 08:20:00', 1, 4, 1, 2.0, 1, 9.0, nan, 11.0),
-        (1, '2024-01-04 09:00:00', '2024-01-04 09:20:00', 2, 5, 1, inf, 1, inf, 1.0, inf)
+        (1, '2024-01-04 09:00:00', '2024-01-04 09:20:00', 2, 5, 1, inf, 1, inf, 1.0, inf),
+        (1, '2024-01-04 10:00:00', '2024-01-04 10:20:00', 3, 6, 1, 2.0, 1, 9.0, -1.0, 11.0)
         """
     )
 
@@ -261,8 +262,9 @@ def verify_counts(ch: ClickHouse) -> None:
         ("raw.taxi_zones apostrophe escaping", f"SELECT hex(Zone) FROM {RAW}.taxi_zones WHERE LocationID = 84", apostrophe_zone_hex),
         ("staging.stg_taxi_zones rows", f"SELECT count() FROM {STAGING}.stg_taxi_zones", "265"),
         ("marts.dim_zones rows", f"SELECT count() FROM {MARTS}.dim_zones", "265"),
-        ("raw.nyc_yellow_taxi fixture rows", f"SELECT count() FROM {RAW}.nyc_yellow_taxi", "15"),
+        ("raw.nyc_yellow_taxi fixture rows", f"SELECT count() FROM {RAW}.nyc_yellow_taxi", "16"),
         ("staging.stg_nyc_yellow_taxi rows", f"SELECT count() FROM {STAGING}.stg_nyc_yellow_taxi", "7"),
+        ("staging excludes fixture negative tips", f"SELECT count() FROM {STAGING}.stg_nyc_yellow_taxi WHERE dysko_usd < 0", "0"),
         ("marts.fct_daily_zone_metrics rows", f"SELECT count() FROM {MARTS}.fct_daily_zone_metrics", "5"),
     ]
     failures = []

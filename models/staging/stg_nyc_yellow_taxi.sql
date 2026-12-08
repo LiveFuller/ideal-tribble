@@ -51,4 +51,5 @@ WHERE PULocationID > 0
   AND isFinite(fare_amount)
   AND fare_amount > 0
   AND isFinite(tip_amount)
-  AND tpep_dropoff_datetime > tpep_pickup_datetime 
+  AND tip_amount >= 0
+  AND tpep_dropoff_datetime > tpep_pickup_datetime
