@@ -12,9 +12,9 @@ SELECT
     toDateTime(tpep_dropoff_datetime)              AS dropoff_cas,
  
 
-    dateDiff('minute',
-             toDateTime(tpep_pickup_datetime),
-             toDateTime(tpep_dropoff_datetime))    AS doba_jizdy_min,
+    round(dateDiff('second',
+                   toDateTime(tpep_pickup_datetime),
+                   toDateTime(tpep_dropoff_datetime)) / 60, 2) AS doba_jizdy_min,
  
 
     PULocationID                                   AS pickup_location_id,
