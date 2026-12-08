@@ -20,7 +20,7 @@ Defaults target the local sandbox (`localhost:18123`, user `zaigla_oliver`, pass
 ### Nulls and empty values
 
 - Raw zones and `dim_zones` reject zero IDs and empty `Borough`/`Zone`/`service_zone` values.
-- Fact rows must have joined `borough` and `zone_name` values.
+- Fact rows must have joined `borough` and `zone_name` values. ClickHouse `LEFT JOIN` represents missing non-nullable string matches as empty strings by default, so the check rejects both nulls and empty strings.
 
 ### Types
 
@@ -43,6 +43,10 @@ These are intentional properties of the official NYC taxi-zone lookup, not pipel
 | Duplicate zone name `Corona` | LocationIDs 56 and 57 | The official lookup contains two distinct zone IDs with the same display name. Uniqueness is required on `LocationID`, not on `Zone`. |
 | Duplicate zone name `Governor's Island/Ellis Island/Liberty Island` | LocationIDs 103, 104 and 105 | Same official-source pattern: distinct IDs can share a display name. |
 | Placeholder/unknown zones | LocationIDs 264 (`Unknown`/`N/A`) and 265 (`N/A`/`Outside of NYC`) | These are valid lookup members used for trips outside normal NYC zones. They are retained because removing them would break joins. |
+
+## Negative control
+
+`run_sandbox_pipeline.py` temporarily inserts one synthetic fact row with empty zone attributes, confirms that the quality suite reports exactly the missing-zone failure, removes that row, and reruns the positive quality suite. This verifies that the check is not silently passing when a joined zone is absent.
 
 ## Latest sandbox result
 

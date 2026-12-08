@@ -253,6 +253,50 @@ def run_quality_suite(port: int) -> None:
         raise RuntimeError("data-quality suite did not report failures=0")
 
 
+def run_missing_zone_negative_control(ch: ClickHouse, port: int) -> None:
+    print("Negative control: missing zone attributes must be detected...")
+    marker_date = "2099-01-01"
+    ch.query(
+        f"""
+        INSERT INTO {MARTS}.fct_daily_zone_metrics
+        (datum_jizdy, pickup_location_id, borough, zone_name, celkem_jizd, celkove_trzby_usd, prumerna_vzdalenost_mil, prumerne_dysko_usd)
+        VALUES (toDate('{marker_date}'), 999, '', '', 1, 1.0, 1.0, 1.0)
+        """
+    )
+
+    result = run_process(
+        [
+            sys.executable,
+            str(ROOT / "scripts" / "check_data_quality.py"),
+            "--port",
+            str(port),
+        ],
+        cwd=ROOT,
+        check=False,
+    )
+    output = result.stdout + result.stderr
+    failure_line = next((line for line in output.splitlines() if "missing joined zone attributes" in line), "")
+    summary_line = next((line for line in output.splitlines() if line.startswith("Summary:")), "")
+    print(f"Expected failure line: {failure_line}")
+    print(f"Expected failure summary: {summary_line}")
+    if result.returncode == 0 or "FAIL" not in failure_line or "failures=1" not in summary_line:
+        raise RuntimeError("negative control did not produce exactly the expected missing-zone failure")
+
+    ch.query(f"ALTER TABLE {MARTS}.fct_daily_zone_metrics DELETE WHERE datum_jizdy = toDate('{marker_date}')")
+    for _ in range(50):
+        remaining = ch.scalar(f"SELECT count() FROM {MARTS}.fct_daily_zone_metrics WHERE datum_jizdy = toDate('{marker_date}')")
+        if remaining == "0":
+            break
+        time.sleep(0.1)
+    else:
+        raise RuntimeError("negative-control row was not removed from the fact table")
+
+    total = ch.scalar(f"SELECT count() FROM {MARTS}.fct_daily_zone_metrics")
+    if total != "5":
+        raise RuntimeError(f"negative-control cleanup left unexpected fact row count: {total}")
+    print("Negative control passed and cleanup restored 5 fact rows.")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=18123)
@@ -276,6 +320,8 @@ def main() -> int:
     run_dbt(args.dbt, profile_dir)
 
     verify_counts(ch)
+    run_quality_suite(args.port)
+    run_missing_zone_negative_control(ch, args.port)
     run_quality_suite(args.port)
     print("Sandbox pipeline completed successfully.")
     return 0
