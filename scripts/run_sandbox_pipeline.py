@@ -218,6 +218,12 @@ def run_dbt(dbt_bin: str, profile_dir: Path) -> None:
     if not re.search(r"PASS=4\s+WARN=0\s+ERROR=0", test_output):
         raise RuntimeError("dbt test did not report PASS=4 WARN=0 ERROR=0")
 
+    build_result = run_process([dbt_bin, "build"], cwd=ROOT, env=env)
+    build_output = ANSI.sub("", build_result.stdout + build_result.stderr)
+    print(build_output)
+    if not re.search(r"PASS=8\s+WARN=0\s+ERROR=0", build_output):
+        raise RuntimeError("dbt build did not report PASS=8 WARN=0 ERROR=0")
+
 
 def run_relationship_negative_control(ch: ClickHouse, dbt_bin: str, profile_dir: Path) -> None:
     print("Negative control: invalid zone IDs must fail dbt relationship tests...")

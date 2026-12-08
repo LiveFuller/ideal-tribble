@@ -100,8 +100,9 @@ Repozitář obsahuje GitHub Actions workflow `.github/workflows/verify.yml`, kte
 `run_sandbox_pipeline.py` pokaždé smaže a znovu vytvoří Docker kontejner `ideal-tribble-clickhouse-sandbox`. Sandbox používá malou ukázkovou sadu jízd, takže ověřuje logiku pipeline end to end, ne objem produkčních dat. Očekávané výsledky:
 
 ```text
-dbt run:  PASS=4 WARN=0 ERROR=0
-dbt test: PASS=4 WARN=0 ERROR=0
+dbt run:   PASS=4 WARN=0 ERROR=0
+dbt test:  PASS=4 WARN=0 ERROR=0
+dbt build: PASS=8 WARN=0 ERROR=0
 data quality: failures=0
 raw.taxi_zones = staging.stg_taxi_zones = marts.dim_zones = 265
 ```
