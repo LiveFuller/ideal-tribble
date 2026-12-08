@@ -75,6 +75,10 @@ def set_project_name(new_name: str) -> None:
     dbt_yml.write_text(content, encoding="utf-8")
 
 
+def clickhouse_sql_identifier(identifier: str) -> str:
+    return "`" + identifier.replace("`", "``") + "`"
+
+
 def parse_profile_credentials(content: str) -> tuple[str, str]:
     user_m = re.search(r"^\s*user:\s*([^\s#]+)", content, re.MULTILINE)
     pass_m = re.search(r'^\s*password:\s*("(?:\\.|[^"\\])*")\s*(?:#.*)?$', content, re.MULTILINE)
@@ -208,10 +212,10 @@ def main():
     student_raw_db = f"{ch_user}_{project_name}_raw"
 
     try:
-        ch_query(ch_user, ch_pass, f"CREATE DATABASE IF NOT EXISTS {student_staging}", method="POST")
-        ch_query(ch_user, ch_pass, f"CREATE DATABASE IF NOT EXISTS {student_marts}", method="POST")
+        ch_query(ch_user, ch_pass, f"CREATE DATABASE IF NOT EXISTS {clickhouse_sql_identifier(student_staging)}", method="POST")
+        ch_query(ch_user, ch_pass, f"CREATE DATABASE IF NOT EXISTS {clickhouse_sql_identifier(student_marts)}", method="POST")
         print(f"  OK: Cílová schémata '{student_staging}' a '{student_marts}' jsou připravena.")
-        raw_exists = ch_query(ch_user, ch_pass, f"EXISTS DATABASE {student_raw_db}", method="GET")
+        raw_exists = ch_query(ch_user, ch_pass, f"EXISTS DATABASE {clickhouse_sql_identifier(student_raw_db)}", method="GET")
         if raw_exists == "1":
             print(f"  OK: Zdrojová databáze '{student_raw_db}' nalezena.")
         else:

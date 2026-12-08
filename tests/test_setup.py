@@ -5,11 +5,20 @@ from pathlib import Path
 import yaml
 
 from setup import (
+    clickhouse_sql_identifier,
     parse_profile_credentials,
     render_profile,
     run_dbt_debug,
     venv_tool_paths,
 )
+
+
+class ClickHouseSqlIdentifierTest(unittest.TestCase):
+    def test_quotes_identifier(self) -> None:
+        self.assertEqual(clickhouse_sql_identifier("student_yt_raw"), "`student_yt_raw`")
+
+    def test_escapes_backticks(self) -> None:
+        self.assertEqual(clickhouse_sql_identifier("a`b"), "`a``b`")
 
 
 class ProfileCredentialsTest(unittest.TestCase):
