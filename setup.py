@@ -240,14 +240,6 @@ def main():
     profile_path.write_text(profile_content, encoding="utf-8")
     print(f"  OK: Profil uložen do {profile_path}")
 
-    if shutil.which("git"):
-        name = subprocess.run(["git", "config", "--global", "user.name"], check=False, capture_output=True, text=True).stdout.strip()
-        email = subprocess.run(["git", "config", "--global", "user.email"], check=False, capture_output=True, text=True).stdout.strip()
-        if not name:
-            subprocess.run(["git", "config", "--global", "user.name", ch_user], check=False)
-        if not email:
-            subprocess.run(["git", "config", "--global", "user.email", f"{ch_user}@local"], check=False)
-
     # 4. Instalace dbt-clickhouse
     print("\n[4/5] Příprava Python prostředí a instalace dbt-clickhouse...")
     if IS_CODESPACES:
