@@ -80,10 +80,17 @@ def clickhouse_sql_identifier(identifier: str) -> str:
 
 
 def parse_profile_credentials(content: str) -> tuple[str, str]:
-    user_m = re.search(r"^\s*user:\s*([^\s#]+)", content, re.MULTILINE)
+    user_m = re.search(r'^\s*user:\s*("(?:\\.|[^"\\])*"|[^\s#]+)', content, re.MULTILINE)
     pass_m = re.search(r'^\s*password:\s*("(?:\\.|[^"\\])*")\s*(?:#.*)?$', content, re.MULTILINE)
     if user_m and pass_m:
-        user = user_m.group(1).strip()
+        encoded_user = user_m.group(1).strip()
+        if encoded_user.startswith('"'):
+            try:
+                user = json.loads(encoded_user)
+            except json.JSONDecodeError:
+                user = encoded_user[1:-1].replace('\\"', '"')
+        else:
+            user = encoded_user
         encoded_password = pass_m.group(1)
         try:
             password = json.loads(encoded_password)
@@ -109,9 +116,9 @@ def render_profile(user: str, password: str, schema: str) -> str:
       driver: http
       host: {CLICKHOUSE_HOST}
       port: 443
-      user: {user}
+      user: {json.dumps(user)}
       password: {json.dumps(password)}
-      schema: {schema}
+      schema: {json.dumps(schema)}
       secure: true
       verify: true
       connect_timeout: 15
