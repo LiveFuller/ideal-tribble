@@ -60,7 +60,12 @@ def is_date_type(type_name: str) -> bool:
 
 def is_float_type(type_name: str) -> bool:
     inner = without_nullable(type_name)
-    return inner in {"Float32", "Float64"} or inner.startswith("Decimal")
+    if inner in {"Float32", "Float64"}:
+        return True
+    return bool(
+        re.fullmatch(r"Decimal(32|64|128|256)\(\d+\)", inner)
+        or re.fullmatch(r"Decimal\(\d+,\s*\d+\)", inner)
+    )
 
 
 def clickhouse_identifier(value: str) -> str:
