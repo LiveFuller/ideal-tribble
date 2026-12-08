@@ -173,6 +173,7 @@ def main() -> int:
                    OR coalesce(isFinite(sazba_usd), 0) = 0
                    OR sazba_usd <= 0
                    OR coalesce(isFinite(dysko_usd), 0) = 0
+                   OR dysko_usd < 0
                    OR dropoff_cas <= pickup_cas
                 """,
                 "0",
