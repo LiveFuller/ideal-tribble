@@ -35,20 +35,32 @@ class TypeCheck:
     expected_description: str
 
 
+def without_nullable(type_name: str) -> str:
+    if type_name.startswith("Nullable(") and type_name.endswith(")"):
+        return type_name[len("Nullable(") : -1]
+    return type_name
+
+
 def is_integer_type(type_name: str) -> bool:
-    return bool(re.fullmatch(r"U?Int(8|16|32|64|128|256)", type_name))
+    return bool(re.fullmatch(r"U?Int(8|16|32|64|128|256)", without_nullable(type_name)))
 
 
 def is_string_type(type_name: str) -> bool:
-    return type_name == "String" or type_name.startswith("LowCardinality(String")
+    inner = without_nullable(type_name)
+    if inner == "String":
+        return True
+    if inner.startswith("LowCardinality(") and inner.endswith(")"):
+        return without_nullable(inner[len("LowCardinality(") : -1]) == "String"
+    return False
 
 
 def is_date_type(type_name: str) -> bool:
-    return type_name in {"Date", "Date32"}
+    return without_nullable(type_name) in {"Date", "Date32"}
 
 
 def is_float_type(type_name: str) -> bool:
-    return type_name in {"Float32", "Float64"} or type_name.startswith("Decimal")
+    inner = without_nullable(type_name)
+    return inner in {"Float32", "Float64"} or inner.startswith("Decimal")
 
 
 def build_parser() -> argparse.ArgumentParser:
