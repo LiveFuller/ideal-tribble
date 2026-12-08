@@ -87,13 +87,14 @@ python3 scripts/build_taxi_zones_insert.py
 python3 scripts/run_sandbox_pipeline.py
 ```
 
-Lint Python skriptů:
+Lint a unit testy Python kódu:
 
 ```bash
-ruff check scripts setup.py
+ruff check scripts setup.py tests
+python3 -m unittest discover -s tests -p 'test_*.py' -v
 ```
 
-Repozitář obsahuje GitHub Actions workflow `.github/workflows/verify.yml`, který při push/PR spouští lint, compile check, kontrolu deterministického INSERT souboru a clean sandbox pipeline.
+Repozitář obsahuje GitHub Actions workflow `.github/workflows/verify.yml`, který při push/PR spouští lint, compile check, unit testy, kontrolu deterministického INSERT souboru a clean sandbox pipeline.
 
 `run_sandbox_pipeline.py` pokaždé smaže a znovu vytvoří Docker kontejner `ideal-tribble-clickhouse-sandbox`. Sandbox používá malou ukázkovou sadu jízd, takže ověřuje logiku pipeline end to end, ne objem produkčních dat. Očekávané výsledky:
 

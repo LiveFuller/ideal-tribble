@@ -24,10 +24,13 @@ jobs:
         run: python -m pip install -r requirements-dev.txt
 
       - name: Lint Python scripts
-        run: ruff check scripts setup.py
+        run: ruff check scripts setup.py tests
 
       - name: Compile Python scripts
-        run: python -m compileall -q scripts setup.py
+        run: python -m compileall -q scripts setup.py tests
+
+      - name: Run Python unit tests
+        run: python -m unittest discover -s tests -p 'test_*.py' -v
 
       - name: Verify generated taxi-zone INSERT
         run: |
