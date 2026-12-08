@@ -32,7 +32,7 @@ sources:
             description: "Celková zaplacená částka včetně poplatků"
 
       - name: nyc_green_taxi
-        description: "Záznamy o jízdách zelených taxíků v New Yorku (Green Taxi - 3 249 705 řádků)"
+        description: "Záznamy o jízdách zelených taxíků v New Yorku (Green Taxi)"
         columns:
           - name: VendorID
             description: "Kód poskytovatele technologie (1=Creative Mobile, 2=VeriFone)"
