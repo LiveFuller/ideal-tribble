@@ -18,6 +18,19 @@ class EnvironmentAlignmentTest(unittest.TestCase):
         self.assertIsNotNone(workflow_match)
         self.assertEqual(image_match.group(1), workflow_match.group(1))
 
+    def test_vscode_terminal_paths_cover_all_desktop_platforms(self) -> None:
+        settings = json.loads((ROOT / ".vscode" / "settings.json").read_text(encoding="utf-8"))
+        self.assertEqual(
+            settings["terminal.integrated.env.windows"]["PATH"],
+            "${workspaceFolder}\\.venv\\Scripts;${env:PATH}",
+        )
+        for platform in ["linux", "osx"]:
+            with self.subTest(platform=platform):
+                self.assertEqual(
+                    settings[f"terminal.integrated.env.{platform}"]["PATH"],
+                    "${workspaceFolder}/.venv/bin:${env:PATH}",
+                )
+
 
 if __name__ == "__main__":
     unittest.main()
