@@ -16,7 +16,16 @@ CLICKHOUSE_URL = f"https://{CLICKHOUSE_HOST}"
 PROJECT_ROOT = Path(__file__).resolve().parent
 REQUIREMENTS_FILE = PROJECT_ROOT / "requirements.txt"
 IS_WINDOWS = platform.system().lower() == "windows"
-IS_CODESPACES = os.environ.get("CODESPACES") == "true" or not IS_WINDOWS
+IS_CODESPACES = os.environ.get("CODESPACES") == "true"
+
+
+def venv_tool_paths(venv_dir: Path, is_windows: bool) -> tuple[Path, Path]:
+    scripts_dir = "Scripts" if is_windows else "bin"
+    suffix = ".exe" if is_windows else ""
+    return (
+        venv_dir / scripts_dir / f"python{suffix}",
+        venv_dir / scripts_dir / f"dbt{suffix}",
+    )
 
 
 def get_dbt_yml_path() -> Path:
@@ -228,8 +237,7 @@ def main():
         print("  OK: dbt-clickhouse je připraven.")
     else:
         venv_dir = PROJECT_ROOT / ".venv"
-        venv_python = venv_dir / "Scripts" / "python.exe"
-        venv_dbt = venv_dir / "Scripts" / "dbt.exe"
+        venv_python, venv_dbt = venv_tool_paths(venv_dir, IS_WINDOWS)
         if not venv_python.exists():
             print("  Vytvářím virtuální prostředí .venv...")
             subprocess.run([sys.executable, "-m", "venv", str(venv_dir)], check=True)
