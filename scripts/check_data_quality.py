@@ -36,7 +36,7 @@ class TypeCheck:
 
 
 def is_integer_type(type_name: str) -> bool:
-    return bool(re.match(r"^(U?Int(8|16|32|64|128|256)|Decimal(32|64|128|256)?\(.+\))$", type_name))
+    return bool(re.fullmatch(r"U?Int(8|16|32|64|128|256)", type_name))
 
 
 def is_string_type(type_name: str) -> bool:
