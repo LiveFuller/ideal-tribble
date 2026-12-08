@@ -35,6 +35,15 @@ class ProfileCredentialsTest(unittest.TestCase):
                 )
                 self.assertEqual(parse_profile_credentials(content), ("student", password))
 
+    def test_legacy_plain_password_roundtrip(self) -> None:
+        content = """dbs_project:
+  outputs:
+    dev:
+      user: student
+      password: plain123
+"""
+        self.assertEqual(parse_profile_credentials(content), ("student", "plain123"))
+
     def test_special_user_and_schema_roundtrip(self) -> None:
         user = 'user"name with spaces'
         schema = "schema:with#special chars"

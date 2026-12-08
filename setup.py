@@ -90,7 +90,7 @@ def clickhouse_sql_identifier(identifier: str) -> str:
 
 def parse_profile_credentials(content: str) -> tuple[str, str]:
     user_m = re.search(r'^\s*user:\s*("(?:\\.|[^"\\])*"|[^\s#]+)', content, re.MULTILINE)
-    pass_m = re.search(r'^\s*password:\s*("(?:\\.|[^"\\])*")\s*(?:#.*)?$', content, re.MULTILINE)
+    pass_m = re.search(r'^\s*password:\s*("(?:\\.|[^"\\])*"|[^\s#]+)\s*(?:#.*)?$', content, re.MULTILINE)
     if user_m and pass_m:
         encoded_user = user_m.group(1).strip()
         if encoded_user.startswith('"'):
@@ -101,10 +101,13 @@ def parse_profile_credentials(content: str) -> tuple[str, str]:
         else:
             user = encoded_user
         encoded_password = pass_m.group(1)
-        try:
-            password = json.loads(encoded_password)
-        except json.JSONDecodeError:
-            password = encoded_password[1:-1].replace('\\"', '"')
+        if encoded_password.startswith('"') and encoded_password.endswith('"') and len(encoded_password) >= 2:
+            try:
+                password = json.loads(encoded_password)
+            except json.JSONDecodeError:
+                password = encoded_password[1:-1].replace('\\"', '"')
+        else:
+            password = encoded_password
         return user, password
     return "", ""
 
