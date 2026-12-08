@@ -2,7 +2,27 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from setup import run_dbt_debug, venv_tool_paths
+import yaml
+
+from setup import (
+    parse_profile_credentials,
+    render_profile,
+    run_dbt_debug,
+    venv_tool_paths,
+)
+
+
+class ProfileCredentialsTest(unittest.TestCase):
+    def test_rendered_passwords_roundtrip(self) -> None:
+        for password in ["plain", 'quote"inside', r"back\slash", 'both\\"', "line\nbreak"]:
+            with self.subTest(password=password):
+                content = render_profile("student", password, "student_yt_staging")
+                loaded = yaml.safe_load(content)
+                self.assertEqual(
+                    loaded["dbs_project"]["outputs"]["dev"]["password"],
+                    password,
+                )
+                self.assertEqual(parse_profile_credentials(content), ("student", password))
 
 
 class VenvToolPathsTest(unittest.TestCase):

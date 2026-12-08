@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import getpass
+import json
 import os
 import platform
 import re
@@ -74,18 +75,44 @@ def set_project_name(new_name: str) -> None:
     dbt_yml.write_text(content, encoding="utf-8")
 
 
+def parse_profile_credentials(content: str) -> tuple[str, str]:
+    user_m = re.search(r"^\s*user:\s*([^\s#]+)", content, re.MULTILINE)
+    pass_m = re.search(r'^\s*password:\s*("(?:\\.|[^"\\])*")\s*(?:#.*)?$', content, re.MULTILINE)
+    if user_m and pass_m:
+        user = user_m.group(1).strip()
+        encoded_password = pass_m.group(1)
+        try:
+            password = json.loads(encoded_password)
+        except json.JSONDecodeError:
+            password = encoded_password[1:-1].replace('\\"', '"')
+        return user, password
+    return "", ""
+
+
 def load_existing_credentials() -> tuple[str, str]:
     profile_path = Path.home() / ".dbt" / "profiles.yml"
     if not profile_path.exists():
         return "", ""
-    content = profile_path.read_text(encoding="utf-8")
-    user_m = re.search(r"^\s*user:\s*([^\s#]+)", content, re.MULTILINE)
-    pass_m = re.search(r'^\s*password:\s*"(.*)"', content, re.MULTILINE)
-    if user_m and pass_m:
-        user = user_m.group(1).strip()
-        password = pass_m.group(1).replace('\\"', '"')
-        return user, password
-    return "", ""
+    return parse_profile_credentials(profile_path.read_text(encoding="utf-8"))
+
+
+def render_profile(user: str, password: str, schema: str) -> str:
+    return f"""dbs_project:
+  target: dev
+  outputs:
+    dev:
+      type: clickhouse
+      driver: http
+      host: {CLICKHOUSE_HOST}
+      port: 443
+      user: {user}
+      password: {json.dumps(password)}
+      schema: {schema}
+      secure: true
+      verify: true
+      connect_timeout: 15
+      send_receive_timeout: 300
+"""
 
 
 def ch_query(user: str, password: str, query: str, method: str = "GET") -> str:
@@ -198,23 +225,7 @@ def main():
     profile_path = dbt_dir / "profiles.yml"
     print(f"\n[3/5] Ukládání profilu do {profile_path}...")
 
-    escaped_pass = ch_pass.replace('"', '\\"')
-    profile_content = f"""dbs_project:
-  target: dev
-  outputs:
-    dev:
-      type: clickhouse
-      driver: http
-      host: {CLICKHOUSE_HOST}
-      port: 443
-      user: {ch_user}
-      password: "{escaped_pass}"
-      schema: {student_staging}
-      secure: true
-      verify: true
-      connect_timeout: 15
-      send_receive_timeout: 300
-"""
+    profile_content = render_profile(ch_user, ch_pass, student_staging)
     profile_path.write_text(profile_content, encoding="utf-8")
     print(f"  OK: Profil uložen do {profile_path}")
 
