@@ -98,6 +98,12 @@ def ch_query(user: str, password: str, query: str, method: str = "GET") -> str:
         return resp.read().decode("utf-8").strip()
 
 
+def run_dbt_debug(dbt_bin: str, work_dir: Path) -> None:
+    result = subprocess.run([dbt_bin, "debug"], cwd=str(work_dir), check=False)
+    if result.returncode != 0:
+        raise RuntimeError(f"dbt debug failed with exit code {result.returncode}")
+
+
 def main():
     print("\n======================================================================")
     print(f"  Nastavení dbt Core + ClickHouse ({CLICKHOUSE_HOST})")
@@ -247,7 +253,7 @@ def main():
             subprocess.run([code_cmd, "--install-extension", ext, "--force"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     dbt_work_dir = PROJECT_ROOT / "dbt_project" if (PROJECT_ROOT / "dbt_project" / "dbt_project.yml").exists() else PROJECT_ROOT
-    subprocess.run([dbt_bin, "debug"], cwd=str(dbt_work_dir), check=False)
+    run_dbt_debug(dbt_bin, dbt_work_dir)
 
     print("\n======================================================================")
     print(f"  Hotovo. Projekt '{project_name}' je připraven ({student_raw_db} -> {student_staging} -> {student_marts}).")
