@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CONTAINER = "ideal-tribble-clickhouse-sandbox"
 IMAGE = "clickhouse/clickhouse-server:24.8.14.39"
 USER = "student"
-PASSWORD = secrets.token_urlsafe(24)
+PASSWORD = os.environ.get("IDEAL_TRIBBLE_SANDBOX_PASSWORD") or secrets.token_urlsafe(24)
 PREFIX = "student_yt"
 RAW = f"{PREFIX}_raw"
 STAGING = f"{PREFIX}_staging"
@@ -33,12 +33,17 @@ MARTS = f"{PREFIX}_marts"
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 
 
+def redact_secrets(value: str) -> str:
+    return value.replace(PASSWORD, "<redacted>")
+
+
 def run_process(command: list[str], *, cwd: Path | None = None, env: dict[str, str] | None = None, check: bool = True) -> subprocess.CompletedProcess[str]:
     result = subprocess.run(command, check=False, cwd=cwd, env=env, text=True, capture_output=True)
     if check and result.returncode != 0:
+        safe_command = " ".join(redact_secrets(part) for part in command)
         raise RuntimeError(
             "command failed with exit code "
-            f"{result.returncode}: {' '.join(command)}\nSTDOUT:\n{result.stdout}\nSTDERR:\n{result.stderr}"
+            f"{result.returncode}: {safe_command}\nSTDOUT:\n{redact_secrets(result.stdout)}\nSTDERR:\n{redact_secrets(result.stderr)}"
         )
     return result
 
@@ -396,6 +401,10 @@ def run_quality_suite(port: int) -> None:
             str(ROOT / "scripts" / "check_data_quality.py"),
             "--port",
             str(port),
+            "--user",
+            USER,
+            "--prefix",
+            PREFIX,
         ],
         cwd=ROOT,
         env=quality_env(),
@@ -437,6 +446,10 @@ def run_quality_negative_control(
             str(ROOT / "scripts" / "check_data_quality.py"),
             "--port",
             str(port),
+            "--user",
+            USER,
+            "--prefix",
+            PREFIX,
         ],
         cwd=ROOT,
         env=quality_env(),

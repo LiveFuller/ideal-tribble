@@ -6,7 +6,7 @@
 python3 scripts/check_data_quality.py
 ```
 
-Defaults target the local sandbox address and non-personal `student`/`student_yt` names. Set `CLICKHOUSE_PASSWORD` in the environment instead of typing a password into shell history or committing it. `run_sandbox_pipeline.py` generates a temporary password for each disposable container and passes it only to its child processes.
+Defaults target the local sandbox (`localhost:18123`, user `student`, prefix `student_yt`). The password is read from `CLICKHOUSE_PASSWORD`; the sandbox pipeline generates an ephemeral password for each disposable container (optionally overridden by `IDEAL_TRIBBLE_SANDBOX_PASSWORD`) and passes it only to child processes through the environment. For another ClickHouse instance pass `--scheme`, `--host`, `--port`, `--user`, `--prefix` and set `CLICKHOUSE_PASSWORD` in the environment instead of typing the password into shell history.
 
 ## What is checked
 
