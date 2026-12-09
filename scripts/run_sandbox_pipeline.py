@@ -13,6 +13,7 @@ import http.client
 import json
 import os
 import re
+import secrets
 import shutil
 import subprocess
 import sys
@@ -23,9 +24,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CONTAINER = "ideal-tribble-clickhouse-sandbox"
 IMAGE = "clickhouse/clickhouse-server:24.8.14.39"
-USER = "zaigla_oliver"
-PASSWORD = "sandbox-pass"
-PREFIX = "zaigla_oliver_yt"
+USER = "student"
+PASSWORD = secrets.token_urlsafe(24)
+PREFIX = "student_yt"
 RAW = f"{PREFIX}_raw"
 STAGING = f"{PREFIX}_staging"
 MARTS = f"{PREFIX}_marts"
@@ -382,6 +383,12 @@ def verify_custom_insert_database(ch: ClickHouse) -> None:
         ch.query(f"DROP DATABASE IF EXISTS {database}")
 
 
+def quality_env() -> dict[str, str]:
+    env = os.environ.copy()
+    env["CLICKHOUSE_PASSWORD"] = PASSWORD
+    return env
+
+
 def run_quality_suite(port: int) -> None:
     result = run_process(
         [
@@ -391,6 +398,7 @@ def run_quality_suite(port: int) -> None:
             str(port),
         ],
         cwd=ROOT,
+        env=quality_env(),
     )
     output = result.stdout + result.stderr
     print(output)
@@ -431,6 +439,7 @@ def run_quality_negative_control(
             str(port),
         ],
         cwd=ROOT,
+        env=quality_env(),
         check=False,
     )
     output = result.stdout + result.stderr

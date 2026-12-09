@@ -11,7 +11,7 @@ import urllib.request
 from pathlib import Path
 
 CSV_URL = "https://d37ci6vzurychx.cloudfront.net/misc/taxi_zone_lookup.csv"
-DEFAULT_DATABASE = "zaigla_oliver_yt_raw"
+DEFAULT_DATABASE = "student_yt_raw"
 REQUIRED_COLUMNS = ["LocationID", "Borough", "Zone", "service_zone"]
 EXPECTED_ROWS = 265
 
