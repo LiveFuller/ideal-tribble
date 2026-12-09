@@ -60,7 +60,7 @@ class ValidateRowsTest(unittest.TestCase):
 
 
 class BuildInsertTest(unittest.TestCase):
-    def test_default_database_targets_oliver_raw_namespace(self) -> None:
+    def test_default_database_targets_generic_raw_namespace(self) -> None:
         self.assertTrue(build_insert(valid_rows()).startswith(f"INSERT INTO {DEFAULT_DATABASE}.taxi_zones\n"))
 
     def test_custom_database_targets_custom_raw_namespace(self) -> None:

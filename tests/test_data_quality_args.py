@@ -6,7 +6,7 @@ from scripts.check_data_quality import clickhouse_identifier
 
 class ClickHouseIdentifierTest(unittest.TestCase):
     def test_valid_identifier_parts(self) -> None:
-        for value in ["zaigla_oliver_yt", "abc", "_private", "a1_b2"]:
+        for value in ["student_yt", "abc", "_private", "a1_b2"]:
             with self.subTest(value=value):
                 self.assertEqual(clickhouse_identifier(value), value)
 

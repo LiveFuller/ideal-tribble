@@ -1,4 +1,4 @@
-INSERT INTO zaigla_oliver_yt_raw.taxi_zones
+INSERT INTO student_yt_raw.taxi_zones
     (LocationID, Borough, Zone, service_zone)
 VALUES
 (1, 'EWR', 'Newark Airport', 'EWR'),
