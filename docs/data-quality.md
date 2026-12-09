@@ -6,7 +6,7 @@
 python3 scripts/check_data_quality.py
 ```
 
-Defaults target the local sandbox (`localhost:18123`, user `sandbox_user`, prefix `student_yt`). The password is read from `CLICKHOUSE_PASSWORD`; the sandbox pipeline generates an ephemeral password at runtime and passes it explicitly. For another ClickHouse instance pass `--scheme`, `--host`, `--port`, `--user`, `--prefix` and set `CLICKHOUSE_PASSWORD` in the environment instead of typing the password into shell history.
+Defaults target the local sandbox (`localhost:18123`, user `student`, prefix `student_yt`). The password is read from `CLICKHOUSE_PASSWORD`; the sandbox pipeline generates an ephemeral password for each disposable container (optionally overridden by `IDEAL_TRIBBLE_SANDBOX_PASSWORD`) and passes it only to child processes through the environment. For another ClickHouse instance pass `--scheme`, `--host`, `--port`, `--user`, `--prefix` and set `CLICKHOUSE_PASSWORD` in the environment instead of typing the password into shell history.
 
 ## What is checked
 

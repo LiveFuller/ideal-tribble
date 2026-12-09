@@ -89,8 +89,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--scheme", default="http", choices=["http", "https"])
     parser.add_argument("--host", default="localhost")
     parser.add_argument("--port", type=int, default=18123)
-    parser.add_argument("--user", default="sandbox_user")
-    parser.add_argument("--password", default=os.environ.get("CLICKHOUSE_PASSWORD", ""))
+    parser.add_argument("--user", default="student")
+    parser.add_argument("--password", default=os.environ.get("CLICKHOUSE_PASSWORD"))
     parser.add_argument("--prefix", default="student_yt", type=clickhouse_identifier, help="database prefix before _raw/_staging/_marts")
     parser.add_argument("--timeout", type=int, default=20)
     return parser
@@ -98,6 +98,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main() -> int:
     args = build_parser().parse_args()
+    if not args.password:
+        build_parser().error("provide CLICKHOUSE_PASSWORD or --password")
     raw = f"{args.prefix}_raw"
     staging = f"{args.prefix}_staging"
     marts = f"{args.prefix}_marts"
